@@ -28,8 +28,7 @@
   gap: 0.25rem;
 }
 
-.navbar-links > a,
-.portal-menu summary {
+.navbar-links > a {
   padding: 0.65rem 0.7rem;
   border-radius: 0.45rem;
   color: #334155;
@@ -42,48 +41,11 @@
 
 .navbar-links > a:hover,
 .navbar-links > a:focus-visible,
-.navbar-links > a.active,
-.portal-menu summary:hover,
-.portal-menu summary:focus-visible {
+.navbar-links > a.active {
   color: #991b1b;
   background: #fff1f2;
   outline: none;
 }
-
-.portal-menu {
-  position: relative;
-}
-
-.portal-menu summary {
-  list-style: none;
-  color: #fff;
-  background: #c62828;
-}
-
-.portal-menu summary::-webkit-details-marker { display: none; }
-
-.portal-menu > div {
-  position: absolute;
-  right: 0;
-  display: grid;
-  width: 13rem;
-  margin-top: 0.5rem;
-  padding: 0.45rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.6rem;
-  background: #fff;
-  box-shadow: 0 1rem 2rem rgba(15, 23, 42, 0.14);
-}
-
-.portal-menu > div a {
-  padding: 0.65rem;
-  border-radius: 0.4rem;
-  color: #334155;
-  text-decoration: none;
-}
-
-.portal-menu > div a:hover,
-.portal-menu > div a:focus-visible { background: #f8fafc; color: #991b1b; }
 
 .navbar-toggle {
   display: none;
@@ -114,5 +76,4 @@
   }
   .navbar-links.open { display: grid; }
   .navbar-links > a { padding: 0.8rem; }
-  .portal-menu > div { position: static; width: auto; box-shadow: none; }
 }

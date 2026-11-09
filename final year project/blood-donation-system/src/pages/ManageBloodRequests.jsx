@@ -565,13 +565,16 @@ function ManageBloodRequests() {
                 <thead>
                   <tr>
                     <th>Tracking</th>
+                    <th>Date</th>
                     <th>Patient</th>
                     <th>Blood</th>
                     <th>Quantity</th>
                     <th>Urgency</th>
                     <th>Seeker</th>
+                    <th>Phone</th>
                     <th>Delivery</th>
                     <th>Status</th>
+                    <th>Reason</th>
                     <th>Information</th>
                     <th>Actions</th>
                   </tr>
@@ -587,14 +590,12 @@ function ManageBloodRequests() {
                               request.tracking_number
                             }
                           </strong>
+                        </td>
 
-                          <br />
-
-                          <small>
-                            {
-                              request.created_at
-                            }
-                          </small>
+                        <td>
+                          {
+                            request.created_at
+                          }
                         </td>
 
                         <td>
@@ -621,14 +622,12 @@ function ManageBloodRequests() {
                           {
                             request.seeker_name
                           }
+                        </td>
 
-                          <br />
-
-                          <small>
-                            {
-                              request.seeker_phone
-                            }
-                          </small>
+                        <td>
+                          {
+                            request.seeker_phone
+                          }
                         </td>
 
                         <td>
@@ -641,28 +640,14 @@ function ManageBloodRequests() {
                           <span className="status-badge">
                             {request.status}
                           </span>
+                        </td>
 
-                          {request.rejection_reason && (
-                            <>
-                              <br />
-                              <small>
-                                {
-                                  request.rejection_reason
-                                }
-                              </small>
-                            </>
-                          )}
-
-                          {request.cancellation_reason && (
-                            <>
-                              <br />
-                              <small>
-                                {
-                                  request.cancellation_reason
-                                }
-                              </small>
-                            </>
-                          )}
+                        <td>
+                          {
+                            request.rejection_reason ||
+                            request.cancellation_reason ||
+                            '-'
+                          }
                         </td>
 
                         <td>

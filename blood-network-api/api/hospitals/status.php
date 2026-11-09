@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../config/database.php';
 
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/validation.php';
+require_once __DIR__ . '/../../helpers/email.php';
 
 require_once __DIR__ . '/../../middleware/auth.php';
 require_once __DIR__ . '/../../middleware/role.php';
@@ -85,6 +86,8 @@ try {
         SELECT
             id,
             name,
+            email,
+            phone,
             status
         FROM hospitals
         WHERE id = ?
@@ -162,6 +165,8 @@ try {
         );
     }
 
+    $accountCreated = false;
+
     if ($newStatus === 'Approved') {
 
         $updateStmt = $pdo->prepare("
@@ -178,6 +183,133 @@ try {
         $updateStmt->execute([
             $hospitalId
         ]);
+
+
+        /*
+         * Provision the hospital's login, but only when it has no
+         * administrator yet. A hospital that already has one keeps the
+         * account and password it is using.
+         */
+        $adminCheck = $pdo->prepare("
+            SELECT
+                id
+            FROM users
+            WHERE hospital_id = ?
+              AND role = 'hospital_admin'
+            LIMIT 1
+        ");
+
+        $adminCheck->execute([
+            $hospitalId
+        ]);
+
+        if (!$adminCheck->fetch()) {
+
+            $temporaryPassword = bin2hex(
+                random_bytes(5)
+            );
+
+            $createAdmin = $pdo->prepare("
+                INSERT INTO users (
+                    hospital_id,
+                    full_name,
+                    email,
+                    phone,
+                    password_hash,
+                    role,
+                    account_status,
+                    must_change_password
+                )
+                VALUES (
+                    ?,
+                    ?,
+                    ?,
+                    ?,
+                    ?,
+                    'hospital_admin',
+                    'Active',
+                    1
+                )
+            ");
+
+            $createAdmin->execute([
+                $hospitalId,
+                $hospital['name'],
+                $hospital['email'],
+                $hospital['phone'],
+                password_hash(
+                    $temporaryPassword,
+                    PASSWORD_DEFAULT
+                )
+            ]);
+
+            $newAdminId = (int) $pdo->lastInsertId();
+
+            $resetToken = bin2hex(
+                random_bytes(32)
+            );
+
+            $tokenStmt = $pdo->prepare("
+                INSERT INTO password_reset_tokens (
+                    user_id,
+                    token_hash,
+                    expires_at
+                )
+                VALUES (
+                    ?,
+                    ?,
+                    DATE_ADD(NOW(), INTERVAL 24 HOUR)
+                )
+            ");
+
+            $tokenStmt->execute([
+                $newAdminId,
+                hash('sha256', $resetToken)
+            ]);
+
+            $accountCreated = true;
+
+            $appConfig = require __DIR__ .
+                '/../../config/app.php';
+
+            $resetLink =
+                rtrim($appConfig['frontend_url'], '/') .
+                '/reset-password?token=' .
+                $resetToken;
+
+            $emailSubject =
+                'Your hospital has been approved';
+
+            $emailBody =
+                'Dear ' . $hospital['name'] . ",\n\n" .
+                'Your hospital has been approved to ' .
+                'participate in the Blood Donation ' .
+                "Network.\n\n" .
+                'Login email: ' . $hospital['email'] . "\n" .
+                'Temporary password: ' .
+                $temporaryPassword . "\n\n" .
+                'Set your own password using the link ' .
+                'below. It is valid for 24 hours:' . "\n" .
+                $resetLink . "\n\n" .
+                'You must set a new password before the ' .
+                'system can be used.';
+
+            /*
+             * SMTP takes several seconds; send it after the response.
+             */
+            afterResponse(function () use (
+                $hospital,
+                $emailSubject,
+                $emailBody
+            ) {
+                sendEmail(
+                    $hospital['email'],
+                    $hospital['name'],
+                    $emailSubject,
+                    $emailBody
+                );
+            });
+        }
     }
 
     if ($newStatus === 'Rejected') {
@@ -251,7 +383,8 @@ try {
             'hospital_name' => $hospital['name'],
             'previous_status' => $oldStatus,
             'status' => $newStatus,
-            'reason' => $reason
+            'reason' => $reason,
+            'account_created' => $accountCreated
         ]
     );
 

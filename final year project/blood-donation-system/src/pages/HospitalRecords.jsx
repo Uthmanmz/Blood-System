@@ -204,6 +204,7 @@ export function HospitalDonors() {
                   <th>Blood</th>
                   <th>Genotype</th>
                   <th>Contact</th>
+                  <th>Phone</th>
                   <th>Availability</th>
                   <th>Status</th>
                   <th>Actions</th>
@@ -238,15 +239,9 @@ export function HospitalDonors() {
                         }
                       </td>
 
-                      <td>
-                        {donor.email}
+                      <td>{donor.email}</td>
 
-                        <br />
-
-                        <small>
-                          {donor.phone}
-                        </small>
-                      </td>
+                      <td>{donor.phone}</td>
 
                       <td>
                         {Number(
@@ -710,6 +705,7 @@ function HospitalMonitoringRecords({
                     <th>Date</th>
                     <th>Time</th>
                     <th>Contact</th>
+                    <th>Phone</th>
                     <th>Status</th>
                     <th>Note</th>
                   </tr>
@@ -763,16 +759,14 @@ function HospitalMonitoringRecords({
 
                         <td>
                           {
+                            record.donor_email
+                          }
+                        </td>
+
+                        <td>
+                          {
                             record.donor_phone
                           }
-
-                          <br />
-
-                          <small>
-                            {
-                              record.donor_email
-                            }
-                          </small>
                         </td>
 
                         <td>

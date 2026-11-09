@@ -153,7 +153,7 @@ function AdminNotifications() {
 
         <div className="admin-header">
           <p>
-            ORGANISATION COMMUNICATION
+            COMMUNICATION
           </p>
 
           <h1>

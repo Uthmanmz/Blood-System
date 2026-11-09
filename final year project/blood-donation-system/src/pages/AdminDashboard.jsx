@@ -118,11 +118,11 @@ function AdminDashboard() {
         <header className="admin-header">
           <div>
             <p>
-              ORGANISATION ADMINISTRATION
+              ADMINISTRATION
             </p>
 
             <h1>
-              Organisation Dashboard
+              Admin Dashboard
             </h1>
 
             <span>

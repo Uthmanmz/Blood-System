@@ -6,12 +6,11 @@
  */
 
 $config = [
-    'base_url' => 'https://www.bulksmsnigeria.com/api/v2',
-    'sandbox_url' => 'https://www.bulksmsnigeria.com/api/sandbox/v2',
-    'api_token' => '',
+    'base_url' => 'https://api.ebulksms.com',
+    'username' => '',
+    'api_key' => '',
     'sender_id' => 'EVOLTRA',
-    'gateway' => 'direct-refund',
-    'use_sandbox' => true,
+    'flash' => '0',
 ];
 
 $localFile = __DIR__ . '/sms.local.php';

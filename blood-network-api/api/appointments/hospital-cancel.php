@@ -280,10 +280,9 @@ try {
     |--------------------------------------------------------------------------
     */
 
-    deliverNotification(
-        $pdo,
-        $notificationId
-    );
+    afterResponse(function () use ($pdo, $notificationId) {
+        deliverNotification($pdo, $notificationId);
+    });
 
 
     jsonResponse(

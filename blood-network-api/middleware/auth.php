@@ -27,7 +27,8 @@ function requireAuth(): array
             full_name,
             email,
             role,
-            account_status
+            account_status,
+            must_change_password
         FROM users
         WHERE id = ?
         LIMIT 1
@@ -59,6 +60,22 @@ function requireAuth(): array
             false,
             'Your account is not active',
             [],
+            403
+        );
+    }
+
+    /*
+     * An account provisioned on hospital approval holds a temporary
+     * password. It may log in, but may not do anything else until a real
+     * password is set through auth/set-password.php.
+     */
+    if ((int) $user['must_change_password'] === 1) {
+        jsonResponse(
+            false,
+            'You must set a new password before continuing',
+            [
+                'must_change_password' => true
+            ],
             403
         );
     }

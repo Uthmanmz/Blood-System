@@ -420,7 +420,7 @@ function HospitalPersonnel() {
           >
 
             <label>
-              Full Name
+              Full Name *
 
               <input
                 name="full_name"
@@ -430,7 +430,7 @@ function HospitalPersonnel() {
 
 
             <label>
-              Email Address
+              Email Address *
 
               <input
                 type="email"
@@ -441,7 +441,7 @@ function HospitalPersonnel() {
 
 
             <label>
-              Phone Number
+              Phone Number *
 
               <input
                 type="tel"
@@ -452,17 +452,17 @@ function HospitalPersonnel() {
 
 
             <label>
-              Staff Number
+              Staff ID *
 
               <input
                 name="staff_number"
-                placeholder="Optional"
+                required
               />
             </label>
 
 
             <label>
-              Job Title
+              Job Title *
 
               <input
                 name="job_title"
@@ -473,7 +473,7 @@ function HospitalPersonnel() {
 
 
             <label>
-              Temporary Password
+              Temporary Password *
 
               <input
                 type="password"
@@ -549,7 +549,7 @@ function HospitalPersonnel() {
             >
 
               <label>
-                Full Name
+                Full Name *
 
                 <input
                   name="full_name"
@@ -562,7 +562,7 @@ function HospitalPersonnel() {
 
 
               <label>
-                Email Address
+                Email Address *
 
                 <input
                   type="email"
@@ -576,7 +576,7 @@ function HospitalPersonnel() {
 
 
               <label>
-                Phone Number
+                Phone Number *
 
                 <input
                   type="tel"
@@ -590,7 +590,7 @@ function HospitalPersonnel() {
 
 
               <label>
-                Staff Number
+                Staff ID *
 
                 <input
                   name="staff_number"
@@ -598,12 +598,13 @@ function HospitalPersonnel() {
                     editing.staff_number ||
                     ''
                   }
+                  required
                 />
               </label>
 
 
               <label>
-                Job Title
+                Job Title *
 
                 <input
                   name="job_title"
@@ -753,6 +754,10 @@ function HospitalPersonnel() {
                     </th>
 
                     <th>
+                      Phone
+                    </th>
+
+                    <th>
                       Permissions
                     </th>
 
@@ -801,14 +806,12 @@ function HospitalPersonnel() {
                           {
                             person.email
                           }
+                        </td>
 
-                          <br />
-
-                          <small>
-                            {
-                              person.phone
-                            }
-                          </small>
+                        <td>
+                          {
+                            person.phone
+                          }
                         </td>
 
                         <td>

@@ -11,6 +11,7 @@ import {
   getInventorySummary,
   releaseBloodUnit,
   discardBloodUnit,
+  setBloodUnitStatus,
 } from '../services/inventoryApi';
 
 import '../styles/personnelDashboard.css';
@@ -110,6 +111,38 @@ function BloodInventory() {
 
       setMessage(
         `${unit.unit_code} released successfully and is now Available.`
+      );
+
+      await loadInventory();
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setWorkingId(null);
+    }
+  }
+
+
+  async function handleSetStatus(unit, status) {
+    const actions = {
+      Reserved: 'reserve',
+      Issued: 'issue',
+      Expired: 'mark as expired',
+    };
+
+    const confirmed = window.confirm(
+      `Do you want to ${actions[status]} ${unit.unit_code}?\n\nIt is currently ${unit.status}.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setWorkingId(unit.id);
+      setMessage('');
+
+      await setBloodUnitStatus(unit.id, status);
+
+      setMessage(
+        `${unit.unit_code} is now ${status}.`
       );
 
       await loadInventory();
@@ -285,6 +318,7 @@ function BloodInventory() {
                   <tr>
                     <th>Unit Code</th>
                     <th>Donor</th>
+                    <th>Phone</th>
                     <th>Blood</th>
                     <th>Collection</th>
                     <th>Expiry</th>
@@ -305,12 +339,10 @@ function BloodInventory() {
 
                       <td>
                         {unit.donor_name}
+                      </td>
 
-                        <br />
-
-                        <small>
-                          {unit.donor_phone}
-                        </small>
+                      <td>
+                        {unit.donor_phone}
                       </td>
 
                       <td>
@@ -356,6 +388,65 @@ function BloodInventory() {
                             </button>
                           )}
 
+                          {unit.status === 'Available' && (
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              disabled={
+                                workingId === unit.id
+                              }
+                              onClick={() =>
+                                handleSetStatus(
+                                  unit,
+                                  'Reserved'
+                                )
+                              }
+                            >
+                              Reserve
+                            </button>
+                          )}
+
+                          {[
+                            'Available',
+                            'Reserved',
+                          ].includes(
+                            unit.status
+                          ) && (
+                            <>
+                              <button
+                                type="button"
+                                className="secondary-button"
+                                disabled={
+                                  workingId === unit.id
+                                }
+                                onClick={() =>
+                                  handleSetStatus(
+                                    unit,
+                                    'Issued'
+                                  )
+                                }
+                              >
+                                Issue
+                              </button>
+
+                              <button
+                                type="button"
+                                className="secondary-button"
+                                disabled={
+                                  workingId === unit.id
+                                }
+                                onClick={() =>
+                                  handleSetStatus(
+                                    unit,
+                                    'Expired'
+                                  )
+                                }
+                              >
+                                Mark Expired
+                              </button>
+                            </>
+                          )}
+
                           {[
                             'Awaiting Screening',
                             'Available',
@@ -379,6 +470,7 @@ function BloodInventory() {
                           {![
                             'Awaiting Screening',
                             'Available',
+                            'Reserved',
                           ].includes(
                             unit.status
                           ) && (

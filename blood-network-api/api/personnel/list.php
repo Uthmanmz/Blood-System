@@ -9,39 +9,84 @@ require_once __DIR__ . '/../../middleware/role.php';
 require_once __DIR__ . '/../../middleware/hospitalScope.php';
 
 requireAuth();
-requireRole(['hospital_admin']);
-
-$hospitalId = requireHospitalScope();
+requireRole([
+    'hospital_admin',
+    'organisation_admin'
+]);
 
 $database = new Database();
 $pdo = $database->connect();
 
-$stmt = $pdo->prepare("
-    SELECT
-        u.id,
-        u.full_name,
-        u.email,
-        u.phone,
-        u.account_status,
-        u.created_at,
+/*
+ * An organisation admin manages staff across every hospital at once, so
+ * it lists globally instead of resolving a single hospital scope.
+ */
+if (
+    ($_SESSION['role'] ?? null) ===
+    'organisation_admin'
+) {
+    $hospitalId = null;
 
-        p.staff_number,
-        p.job_title
+    $stmt = $pdo->prepare("
+        SELECT
+            u.id,
+            u.full_name,
+            u.email,
+            u.phone,
+            u.account_status,
+            u.created_at,
 
-    FROM users u
+            p.staff_number,
+            p.job_title,
 
-    INNER JOIN personnel_profiles p
-        ON p.user_id = u.id
+            h.id AS hospital_id,
+            h.name AS hospital_name,
+            h.status AS hospital_status
 
-    WHERE u.role = 'personnel'
-      AND u.hospital_id = ?
+        FROM users u
 
-    ORDER BY u.created_at DESC
-");
+        INNER JOIN personnel_profiles p
+            ON p.user_id = u.id
 
-$stmt->execute([
-    $hospitalId
-]);
+        INNER JOIN hospitals h
+            ON h.id = u.hospital_id
+
+        WHERE u.role = 'personnel'
+
+        ORDER BY h.name ASC, u.full_name ASC
+    ");
+
+    $stmt->execute();
+} else {
+    $hospitalId = requireHospitalScope();
+
+    $stmt = $pdo->prepare("
+        SELECT
+            u.id,
+            u.full_name,
+            u.email,
+            u.phone,
+            u.account_status,
+            u.created_at,
+
+            p.staff_number,
+            p.job_title
+
+        FROM users u
+
+        INNER JOIN personnel_profiles p
+            ON p.user_id = u.id
+
+        WHERE u.role = 'personnel'
+          AND u.hospital_id = ?
+
+        ORDER BY u.created_at DESC
+    ");
+
+    $stmt->execute([
+        $hospitalId
+    ]);
+}
 
 $personnel = $stmt->fetchAll();
 

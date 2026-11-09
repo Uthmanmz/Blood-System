@@ -1,7 +1,17 @@
 import { apiGet, apiPost } from './api';
 
-export function getHospitalDonations() {
-  return apiGet('/donations/hospital-list.php');
+export function getHospitalDonations(
+  hospitalId
+) {
+  const query = hospitalId
+    ? `?hospital_id=${encodeURIComponent(
+        hospitalId
+      )}`
+    : '';
+
+  return apiGet(
+    `/donations/hospital-list.php${query}`
+  );
 }
 
 export function recordDonationFromAppointment(

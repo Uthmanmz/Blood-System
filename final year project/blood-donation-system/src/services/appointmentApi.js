@@ -42,9 +42,17 @@ export function cancelMyAppointment(
    HOSPITAL / PERSONNEL APPOINTMENTS
 ========================================= */
 
-export function getHospitalAppointments() {
+export function getHospitalAppointments(
+  hospitalId
+) {
+  const query = hospitalId
+    ? `?hospital_id=${encodeURIComponent(
+        hospitalId
+      )}`
+    : '';
+
   return apiGet(
-    '/appointments/hospital-list.php'
+    `/appointments/hospital-list.php${query}`
   );
 }
 

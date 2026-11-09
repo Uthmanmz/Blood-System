@@ -244,13 +244,16 @@ function HospitalRequests() {
                 <thead>
                   <tr>
                     <th>Tracking</th>
+                    <th>Date</th>
                     <th>Patient</th>
                     <th>Blood</th>
                     <th>Qty</th>
                     <th>Urgency</th>
                     <th>Seeker</th>
+                    <th>Phone</th>
                     <th>Channel</th>
                     <th>Status</th>
+                    <th>Reason</th>
                     <th>Information</th>
                   </tr>
                 </thead>
@@ -269,12 +272,10 @@ function HospitalRequests() {
                                 .tracking_number
                             }
                           </strong>
+                        </td>
 
-                          <br />
-
-                          <small>
-                            {request.created_at}
-                          </small>
+                        <td>
+                          {request.created_at}
                         </td>
 
 
@@ -306,14 +307,12 @@ function HospitalRequests() {
                           {
                             request.seeker_name
                           }
+                        </td>
 
-                          <br />
-
-                          <small>
-                            {
-                              request.seeker_phone
-                            }
-                          </small>
+                        <td>
+                          {
+                            request.seeker_phone
+                          }
                         </td>
 
 
@@ -331,34 +330,16 @@ function HospitalRequests() {
                               request.status
                             }
                           </span>
+                        </td>
 
-                          {request.rejection_reason && (
-                            <>
-                              <br />
-
-                              <small>
-                                Reason:{' '}
-                                {
-                                  request
-                                    .rejection_reason
-                                }
-                              </small>
-                            </>
-                          )}
-
-                          {request.cancellation_reason && (
-                            <>
-                              <br />
-
-                              <small>
-                                Reason:{' '}
-                                {
-                                  request
-                                    .cancellation_reason
-                                }
-                              </small>
-                            </>
-                          )}
+                        <td>
+                          {
+                            request
+                              .rejection_reason ||
+                            request
+                              .cancellation_reason ||
+                            '-'
+                          }
                         </td>
 
 

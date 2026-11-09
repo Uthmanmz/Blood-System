@@ -20,3 +20,8 @@ export function getCurrentUser() {
 export function logoutUser() {
   return apiPost('/auth/logout.php');
 }
+
+
+export function setPassword(data) {
+  return apiPost('/auth/set-password.php', data);
+}

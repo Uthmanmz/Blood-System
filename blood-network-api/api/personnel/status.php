@@ -11,9 +11,10 @@ require_once __DIR__ . '/../../middleware/role.php';
 require_once __DIR__ . '/../../middleware/hospitalScope.php';
 
 requireAuth();
-requireRole(['hospital_admin']);
-
-$hospitalId = requireHospitalScope();
+requireRole([
+    'hospital_admin',
+    'organisation_admin'
+]);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(
@@ -61,6 +62,11 @@ if (!in_array($status, $allowedStatuses, true)) {
 
 $database = new Database();
 $pdo = $database->connect();
+
+$hospitalId = resolvePersonnelScope(
+    $pdo,
+    $personnelUserId
+);
 
 $check = $pdo->prepare("
     SELECT

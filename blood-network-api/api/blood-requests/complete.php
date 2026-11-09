@@ -383,10 +383,9 @@ try {
     $notificationId = (int) $pdo->lastInsertId();
     $pdo->commit();
 
-    $deliveryResult = deliverNotification(
-    $pdo,
-    $notificationId
-        );
+    afterResponse(function () use ($pdo, $notificationId) {
+        deliverNotification($pdo, $notificationId);
+    });
 
     jsonResponse(
         true,

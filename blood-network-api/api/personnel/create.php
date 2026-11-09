@@ -11,7 +11,10 @@ require_once __DIR__ . '/../../middleware/role.php';
 require_once __DIR__ . '/../../middleware/hospitalScope.php';
 
 requireAuth();
-requireRole(['hospital_admin']);
+requireRole([
+    'hospital_admin',
+    'organisation_admin'
+]);
 
 $hospitalId = requireHospitalScope();
 
@@ -31,6 +34,7 @@ $missing = requiredFields($data, [
     'email',
     'phone',
     'password',
+    'staff_number',
     'job_title'
 ]);
 

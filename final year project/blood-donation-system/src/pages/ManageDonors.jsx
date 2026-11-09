@@ -244,6 +244,7 @@ function ManageDonors() {
                 <thead>
                   <tr>
                     <th>Donor</th>
+                    <th>Email</th>
                     <th>Blood Group</th>
                     <th>Genotype</th>
                     <th>Availability</th>
@@ -257,11 +258,10 @@ function ManageDonors() {
                     <tr key={donor.donor_id}>
                       <td>
                         {donor.full_name}
-                        <br />
+                      </td>
 
-                        <small>
-                          {donor.email}
-                        </small>
+                      <td>
+                        {donor.email}
                       </td>
 
                       <td>

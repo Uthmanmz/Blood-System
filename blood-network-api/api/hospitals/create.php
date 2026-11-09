@@ -169,7 +169,7 @@ try {
     $history->execute([
         $hospitalId,
         $_SESSION['user_id'],
-        'Hospital registered directly by Organisation Admin'
+        'Hospital registered directly by an Admin'
     ]);
 
 

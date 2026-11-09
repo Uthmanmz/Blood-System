@@ -5,6 +5,7 @@ import {
 
 import DonorSidebar from '../components/DonorSidebar';
 import DonorHospitalStatus from '../components/DonorHospitalStatus';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 import {
   getDonorProfile,
@@ -65,6 +66,9 @@ function ScheduleDonation() {
   const [message, setMessage] =
     useState('');
 
+  const [pendingBooking, setPendingBooking] =
+    useState(null);
+
 
   useEffect(() => {
     loadPage();
@@ -100,10 +104,25 @@ function ScheduleDonation() {
   }
 
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
 
     if (saving) {
+      return;
+    }
+
+    setPendingBooking({
+      appointment_date: date,
+      appointment_time: time,
+      note,
+      delivery_channel:
+        deliveryChannel,
+    });
+  }
+
+
+  async function submitBooking() {
+    if (!pendingBooking) {
       return;
     }
 
@@ -111,13 +130,9 @@ function ScheduleDonation() {
       setSaving(true);
       setMessage('');
 
-      await bookDonationAppointment({
-        appointment_date: date,
-        appointment_time: time,
-        note,
-        delivery_channel:
-          deliveryChannel,
-      });
+      await bookDonationAppointment(
+        pendingBooking
+      );
 
       setDate('');
       setTime('');
@@ -132,6 +147,7 @@ function ScheduleDonation() {
       setMessage(error.message);
     } finally {
       setSaving(false);
+      setPendingBooking(null);
     }
   }
 
@@ -457,6 +473,52 @@ function ScheduleDonation() {
           </>
         )}
       </section>
+
+
+      <ConfirmDialog
+        open={Boolean(pendingBooking)}
+        title="Book Donation Appointment?"
+        message="Do you wish to submit this appointment booking? Please check the details below before you continue."
+        busy={saving}
+        details={
+          pendingBooking
+            ? [
+                [
+                  'Donor',
+                  donor?.full_name || '—',
+                ],
+
+                [
+                  'Hospital',
+                  donor?.hospital_name || '—',
+                ],
+
+                [
+                  'Date',
+                  pendingBooking
+                    .appointment_date,
+                ],
+
+                [
+                  'Time',
+                  pendingBooking
+                    .appointment_time,
+                ],
+
+                [
+                  'Notification',
+                  pendingBooking
+                    .delivery_channel,
+                ],
+              ]
+            : []
+        }
+        onConfirm={submitBooking}
+        onCancel={() =>
+          setPendingBooking(null)
+        }
+      />
+
     </main>
   );
 }

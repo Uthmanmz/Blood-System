@@ -57,7 +57,8 @@ $stmt = $pdo->prepare("
         phone,
         password_hash,
         role,
-        account_status
+        account_status,
+        must_change_password
     FROM users
     WHERE email = ?
     LIMIT 1
@@ -109,7 +110,9 @@ jsonResponse(
             'email' => $user['email'],
             'phone' => $user['phone'],
             'role' => $user['role'],
-            'hospital_id' => $user['hospital_id']
+            'hospital_id' => $user['hospital_id'],
+            'must_change_password' =>
+                (int) $user['must_change_password'] === 1
         ]
     ]
 );

@@ -7,7 +7,7 @@ export const ROLES = {
 };
 
 export const ROLE_LABELS = {
-  [ROLES.ORGANISATION_ADMIN]: 'Organisation Admin',
+  [ROLES.ORGANISATION_ADMIN]: 'Admin',
   [ROLES.HOSPITAL_ADMIN]: 'Hospital Admin',
   [ROLES.PERSONNEL]: 'Blood Bank Personnel',
   [ROLES.DONOR]: 'Donor',

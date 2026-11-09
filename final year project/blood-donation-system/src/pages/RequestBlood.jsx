@@ -12,6 +12,9 @@ import {
 import SeekerSidebar
   from '../components/SeekerSidebar';
 
+import ConfirmDialog
+  from '../components/ConfirmDialog';
+
 import {
   apiGet,
   apiPost,
@@ -58,6 +61,9 @@ function RequestBlood() {
 
   const [copied, setCopied] =
     useState(false);
+
+  const [pendingRequest, setPendingRequest] =
+    useState(null);
 
 
   useEffect(() => {
@@ -141,7 +147,7 @@ function RequestBlood() {
     );
 
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
 
     setMessage('');
@@ -185,6 +191,17 @@ function RequestBlood() {
           .trim(),
     };
 
+    setPendingRequest({ form, payload });
+  }
+
+
+  async function submitRequest() {
+    if (!pendingRequest) {
+      return;
+    }
+
+    const { form, payload } =
+      pendingRequest;
 
     try {
       setSubmitting(true);
@@ -217,6 +234,7 @@ function RequestBlood() {
       );
     } finally {
       setSubmitting(false);
+      setPendingRequest(null);
     }
   }
 
@@ -648,6 +666,59 @@ function RequestBlood() {
         </div>
 
       </section>
+
+
+      <ConfirmDialog
+        open={Boolean(pendingRequest)}
+        title="Submit Blood Request?"
+        message="Do you wish to submit this blood request? Please check the details below before you continue."
+        busy={submitting}
+        details={
+          pendingRequest
+            ? [
+                [
+                  'Hospital',
+                  selectedHospital?.name ||
+                    'Selected hospital',
+                ],
+
+                [
+                  'Patient',
+                  pendingRequest.payload
+                    .patient_name,
+                ],
+
+                [
+                  'Blood Group',
+                  pendingRequest.payload
+                    .blood_group,
+                ],
+
+                [
+                  'Units Required',
+                  pendingRequest.payload
+                    .quantity,
+                ],
+
+                [
+                  'Urgency',
+                  pendingRequest.payload
+                    .urgency,
+                ],
+
+                [
+                  'Notification',
+                  pendingRequest.payload
+                    .delivery_channel,
+                ],
+              ]
+            : []
+        }
+        onConfirm={submitRequest}
+        onCancel={() =>
+          setPendingRequest(null)
+        }
+      />
 
     </main>
   );

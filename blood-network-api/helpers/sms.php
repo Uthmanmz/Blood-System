@@ -27,31 +27,51 @@ function sendSMS(
     $config = require __DIR__ . '/../config/sms.php';
 
     /*
-     * We have deliberately not configured the real token yet.
-     * Do not attempt sending until it exists.
+     * eBulkSMS authenticates with an account username and API key
+     * sent inside the request body, not a bearer token.
      */
-    if (empty($config['api_token'])) {
+    if (
+        empty($config['username']) ||
+        empty($config['api_key'])
+    ) {
         return [
             'success' => false,
             'configured' => false,
-            'message' => 'BulkSMSNigeria API token is not configured'
+            'message' => 'eBulkSMS username and API key are not configured'
         ];
     }
 
     $phone = normalizeNigerianPhone($phone);
 
-    $baseUrl = $config['use_sandbox']
-        ? $config['sandbox_url']
-        : $config['base_url'];
-
-    $url = rtrim($baseUrl, '/') . '/sms';
-
     $payload = [
-        'from' => $config['sender_id'],
-        'to' => $phone,
-        'body' => $message,
-        'gateway' => $config['gateway']
+        'SMS' => [
+            'auth' => [
+                'username' => $config['username'],
+                'apikey' => $config['api_key']
+            ],
+
+            'message' => [
+                'sender' => $config['sender_id'],
+                'messagetext' => $message,
+                'flash' => $config['flash']
+            ],
+
+            'recipients' => [
+                'gsm' => [
+                    [
+                        'msidn' => $phone,
+                        'msgid' => '1'
+                    ]
+                ]
+            ],
+
+            'dndsender' => 0
+        ]
     ];
+
+    $url =
+        rtrim($config['base_url'], '/') .
+        '/sendsms.json';
 
     $ch = curl_init($url);
 
@@ -61,7 +81,6 @@ function sendSMS(
         CURLOPT_POSTFIELDS => json_encode($payload),
 
         CURLOPT_HTTPHEADER => [
-            'Authorization: Bearer ' . $config['api_token'],
             'Content-Type: application/json',
             'Accept: application/json'
         ],
@@ -95,18 +114,30 @@ function sendSMS(
         true
     );
 
+    $status = is_array($result)
+        ? ($result['response']['status'] ?? null)
+        : null;
+
+    /*
+     * A rejected request answers with a bare status string such as
+     * AUTH_FAILURE instead of the JSON envelope, so fall back to the
+     * raw body when no status field comes back.
+     */
+    if ($status === null) {
+        $status = trim((string) $response);
+    }
+
 
     if (
         $httpCode >= 200 &&
         $httpCode < 300 &&
-        isset($result['status']) &&
-        $result['status'] === 'success'
+        stripos($status, 'SUCCESS') !== false
     ) {
         return [
             'success' => true,
             'configured' => true,
-            'message' => $result['message'] ?? 'SMS sent successfully',
-            'data' => $result['data'] ?? null
+            'message' => 'SMS sent successfully',
+            'data' => $result['response'] ?? null
         ];
     }
 
@@ -114,9 +145,9 @@ function sendSMS(
     return [
         'success' => false,
         'configured' => true,
-        'message' =>
-            $result['message']
-            ?? 'SMS sending failed',
+        'message' => $status !== ''
+            ? $status
+            : 'SMS sending failed',
         'response' => $result
     ];
 }

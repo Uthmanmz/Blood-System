@@ -115,7 +115,7 @@ function AdminReports() {
           <div>
 
             <p>
-              ORGANISATION ANALYTICS
+              ANALYTICS
             </p>
 
             <h1>

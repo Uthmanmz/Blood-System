@@ -12,6 +12,7 @@ import {
   createOrganisationHospital,
   changeOrganisationHospitalStatus,
   createHospitalAdmin,
+  getHospitalCertificateUrl,
 } from '../services/organisationApi';
 
 import '../styles/adminDashboard.css';
@@ -308,7 +309,7 @@ function ManageHospitals() {
 
           <div>
             <p>
-              ORGANISATION ADMINISTRATION
+              ADMINISTRATION
             </p>
 
             <h1>
@@ -424,8 +425,14 @@ function ManageHospitals() {
                           </h2>
 
                           <p>
-                            {hospital.city},{' '}
-                            {hospital.state}
+                            {[
+                              hospital.city,
+                              hospital.state,
+                            ]
+                              .filter(Boolean)
+                              .join(', ') ||
+                              hospital.registration_number ||
+                              'No location provided'}
                           </p>
                         </div>
 
@@ -591,19 +598,33 @@ function ManageHospitals() {
                               }
                             </p>
 
-                            <p>
-                              <strong>
-                                Contact Person
-                              </strong>
-                              <br />
-                              {
-                                hospital.contact_name
-                              }
-                              <br />
-                              {
-                                hospital.contact_email
-                              }
-                            </p>
+                            {hospital.registration_number && (
+                              <p>
+                                <strong>
+                                  Registration Number
+                                </strong>
+                                <br />
+                                {
+                                  hospital.registration_number
+                                }
+                              </p>
+                            )}
+
+                            {hospital.contact_name && (
+                              <p>
+                                <strong>
+                                  Contact Person
+                                </strong>
+                                <br />
+                                {
+                                  hospital.contact_name
+                                }
+                                <br />
+                                {
+                                  hospital.contact_email
+                                }
+                              </p>
+                            )}
 
                             <p>
                               <strong>
@@ -624,6 +645,46 @@ function ManageHospitals() {
                                 hospital.reviewed_at
                               )}
                             </p>
+
+                          </div>
+
+
+                          <div className="certificate-panel">
+
+                            <strong>
+                              Identification Certificate / License
+                            </strong>
+
+                            {hospital.certificate_path ? (
+                              <>
+                                <a
+                                  className="certificate-link"
+                                  href={getHospitalCertificateUrl(
+                                    hospital.id
+                                  )}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  Open{' '}
+                                  {hospital.certificate_original_name ||
+                                    'certificate'}
+                                </a>
+
+                                <img
+                                  className="certificate-image"
+                                  src={getHospitalCertificateUrl(
+                                    hospital.id
+                                  )}
+                                  alt={`Identification certificate for ${hospital.name}`}
+                                />
+                              </>
+                            ) : (
+                              <p>
+                                No certificate was
+                                uploaded with this
+                                application.
+                              </p>
+                            )}
 
                           </div>
 

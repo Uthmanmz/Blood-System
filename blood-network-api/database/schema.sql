@@ -270,11 +270,15 @@ DROP TABLE IF EXISTS `hospitals`;
 CREATE TABLE `hospitals` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(150) NOT NULL,
+  `registration_number` varchar(100) DEFAULT NULL,
   `address` varchar(255) NOT NULL,
   `state` varchar(100) NOT NULL,
   `city` varchar(100) NOT NULL,
   `email` varchar(150) NOT NULL,
   `phone` varchar(30) NOT NULL,
+  `certificate_path` varchar(255) DEFAULT NULL,
+  `certificate_original_name` varchar(255) DEFAULT NULL,
+  `certificate_uploaded_at` datetime DEFAULT NULL,
   `contact_name` varchar(150) NOT NULL,
   `contact_email` varchar(150) NOT NULL,
   `status` enum('Pending','Approved','Rejected','Suspended') NOT NULL DEFAULT 'Pending',
@@ -286,6 +290,7 @@ CREATE TABLE `hospitals` (
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `unique_hospital_email` (`email`),
+  UNIQUE KEY `unique_registration_number` (`registration_number`),
   KEY `idx_hospitals_status` (`status`),
   KEY `idx_hospitals_state` (`state`),
   KEY `idx_hospitals_city` (`city`)

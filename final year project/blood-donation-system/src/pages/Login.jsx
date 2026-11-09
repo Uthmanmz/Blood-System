@@ -19,7 +19,7 @@ const roleDetails = {
     description:
       'Manage participating hospitals and organisation activities.',
     dashboard: '/admin-dashboard',
-    mark: 'OA',
+    mark: 'A',
   },
 
   [ROLES.HOSPITAL_ADMIN]: {
@@ -155,6 +155,19 @@ function Login({
         throw new Error(
           `This account is not authorised for the ${roleLabel} portal.`
         );
+      }
+
+
+      /*
+       * An account provisioned when its hospital was approved holds a
+       * temporary password. It must be replaced before anything else.
+       */
+      if (user.must_change_password) {
+        navigate('/reset-password', {
+          replace: true,
+        });
+
+        return;
       }
 
 

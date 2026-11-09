@@ -1,11 +1,23 @@
 import { apiGet, apiPost } from './api';
 
-export function getInventory() {
-  return apiGet('/inventory/list.php');
+export function getInventory(hospitalId) {
+  const query = hospitalId
+    ? `?hospital_id=${encodeURIComponent(
+        hospitalId
+      )}`
+    : '';
+
+  return apiGet(`/inventory/list.php${query}`);
 }
 
-export function getInventorySummary() {
-  return apiGet('/inventory/summary.php');
+export function getInventorySummary(hospitalId) {
+  const query = hospitalId
+    ? `?hospital_id=${encodeURIComponent(
+        hospitalId
+      )}`
+    : '';
+
+  return apiGet(`/inventory/summary.php${query}`);
 }
 
 export function releaseBloodUnit(bloodUnitId) {
@@ -21,5 +33,15 @@ export function discardBloodUnit(
   return apiPost('/inventory/discard.php', {
     blood_unit_id: bloodUnitId,
     reason,
+  });
+}
+
+export function setBloodUnitStatus(
+  bloodUnitId,
+  status
+) {
+  return apiPost('/inventory/set-status.php', {
+    blood_unit_id: bloodUnitId,
+    status,
   });
 }

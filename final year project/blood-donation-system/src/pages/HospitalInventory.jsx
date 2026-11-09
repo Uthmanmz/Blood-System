@@ -277,6 +277,7 @@ function HospitalInventory() {
                   <tr>
                     <th>Unit</th>
                     <th>Donor</th>
+                    <th>Phone</th>
                     <th>Blood</th>
                     <th>Collection</th>
                     <th>Expiry</th>
@@ -304,14 +305,12 @@ function HospitalInventory() {
                           {
                             unit.donor_name
                           }
+                        </td>
 
-                          <br />
-
-                          <small>
-                            {
-                              unit.donor_phone
-                            }
-                          </small>
+                        <td>
+                          {
+                            unit.donor_phone
+                          }
                         </td>
 
                         <td>

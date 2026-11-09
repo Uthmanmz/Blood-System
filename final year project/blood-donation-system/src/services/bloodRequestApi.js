@@ -1,7 +1,15 @@
 import { apiGet, apiPost } from './api';
 
-export function getHospitalBloodRequests() {
-  return apiGet('/blood-requests/hospital-list.php');
+export function getHospitalBloodRequests(hospitalId) {
+  const query = hospitalId
+    ? `?hospital_id=${encodeURIComponent(
+        hospitalId
+      )}`
+    : '';
+
+  return apiGet(
+    `/blood-requests/hospital-list.php${query}`
+  );
 }
 
 export function reviewBloodRequest(requestId) {

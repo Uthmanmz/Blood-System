@@ -1,17 +1,25 @@
-const API_BASE_URL =
+export const API_BASE_URL =
   'http://localhost/blood-network-api/api';
 
 export async function apiRequest(
   endpoint,
   options = {}
 ) {
+  const isFormData =
+    options.body instanceof FormData;
+
   const response = await fetch(
     `${API_BASE_URL}${endpoint}`,
     {
       credentials: 'include',
 
       headers: {
-        'Content-Type': 'application/json',
+        ...(isFormData
+          ? {}
+          : {
+              'Content-Type':
+                'application/json',
+            }),
         ...(options.headers || {}),
       },
 
@@ -50,5 +58,16 @@ export function apiPost(endpoint, data = {}) {
   return apiRequest(endpoint, {
     method: 'POST',
     body: JSON.stringify(data),
+  });
+}
+
+
+export function apiUpload(
+  endpoint,
+  formData
+) {
+  return apiRequest(endpoint, {
+    method: 'POST',
+    body: formData,
   });
 }

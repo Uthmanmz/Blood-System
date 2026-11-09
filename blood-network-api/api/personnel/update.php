@@ -11,9 +11,10 @@ require_once __DIR__ . '/../../middleware/role.php';
 require_once __DIR__ . '/../../middleware/hospitalScope.php';
 
 requireAuth();
-requireRole(['hospital_admin']);
-
-$hospitalId = requireHospitalScope();
+requireRole([
+    'hospital_admin',
+    'organisation_admin'
+]);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(
@@ -31,6 +32,7 @@ $missing = requiredFields($data, [
     'full_name',
     'email',
     'phone',
+    'staff_number',
     'job_title'
 ]);
 
@@ -90,6 +92,11 @@ $permissions = array_values(array_unique($permissions));
 
 $database = new Database();
 $pdo = $database->connect();
+
+$hospitalId = resolvePersonnelScope(
+    $pdo,
+    $personnelUserId
+);
 
 $personnelCheck = $pdo->prepare("
     SELECT id

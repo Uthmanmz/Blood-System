@@ -507,6 +507,10 @@ function CompletedDonations() {
                     </th>
 
                     <th>
+                      Phone
+                    </th>
+
+                    <th>
                       Blood
                     </th>
 
@@ -524,6 +528,10 @@ function CompletedDonations() {
 
                     <th>
                       Blood Unit
+                    </th>
+
+                    <th>
+                      Unit Status
                     </th>
 
                     <th>
@@ -552,14 +560,12 @@ function CompletedDonations() {
                               donation.donor_name
                             }
                           </strong>
+                        </td>
 
-                          <br />
-
-                          <small>
-                            {
-                              donation.donor_phone
-                            }
-                          </small>
+                        <td>
+                          {
+                            donation.donor_phone
+                          }
                         </td>
 
                         <td>
@@ -593,15 +599,13 @@ function CompletedDonations() {
                             donation.unit_code ||
                             '-'
                           }
+                        </td>
 
-                          <br />
-
-                          <small>
-                            {
-                              donation.blood_unit_status ||
-                              '-'
-                            }
-                          </small>
+                        <td>
+                          {
+                            donation.blood_unit_status ||
+                            '-'
+                          }
                         </td>
 
                         <td>

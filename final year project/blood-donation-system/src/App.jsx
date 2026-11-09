@@ -62,6 +62,17 @@ import {
   HospitalDonations,
 } from './pages/HospitalRecords';
 
+import AdminPersonnel from './pages/AdminPersonnel';
+
+import {
+  AdminDonors,
+  AdminSeekers,
+  AdminAppointments,
+  AdminDonations,
+  AdminInventory,
+  AdminRequests,
+} from './pages/AdminHospitalRecords';
+
 const publicPages = [
   ['/', Home],
   ['/about', About],
@@ -121,6 +132,14 @@ const dashboardPages = [
   ['/hospital-donations', HospitalDonations],
   ['/hospital-reports', HospitalReports],
   ['/seeker-notifications', SeekerNotifications],
+
+  ['/admin-personnel', AdminPersonnel],
+  ['/admin-donors', AdminDonors],
+  ['/admin-seekers', AdminSeekers],
+  ['/admin-appointments', AdminAppointments],
+  ['/admin-donations', AdminDonations],
+  ['/admin-inventory', AdminInventory],
+  ['/admin-requests', AdminRequests],
 ];
 
 const donorPages = new Set([
@@ -158,6 +177,13 @@ const organisationAdminPages = new Set([
   '/admin-notifications',
   '/admin-reports',
   '/admin-feedback',
+  '/admin-personnel',
+  '/admin-donors',
+  '/admin-seekers',
+  '/admin-appointments',
+  '/admin-donations',
+  '/admin-inventory',
+  '/admin-requests',
 ]);
 
   const personnelPermissions = new Map([

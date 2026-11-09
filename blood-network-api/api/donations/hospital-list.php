@@ -15,7 +15,8 @@ requireAuth();
 
 requireRole([
     'hospital_admin',
-    'personnel'
+    'personnel',
+    'organisation_admin'
 ]);
 
 $hospitalId = requireHospitalScope();

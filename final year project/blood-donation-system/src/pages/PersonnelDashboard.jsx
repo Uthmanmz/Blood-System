@@ -134,7 +134,7 @@ function PersonnelDashboard() {
       <PersonnelSidebar />
 
       <section className="personnel-main">
-        <h1>Blood Bank Personnel</h1>
+        <h1>Blood Bank</h1>
 
         <p>
           {hospital?.name || 'Hospital'}

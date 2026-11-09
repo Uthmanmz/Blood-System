@@ -197,10 +197,12 @@ function DonationAppointments() {
                 <thead>
                   <tr>
                     <th>Donor</th>
+                    <th>Genotype</th>
                     <th>Blood</th>
                     <th>Date</th>
                     <th>Time</th>
-                    <th>Contact</th>
+                    <th>Email</th>
+                    <th>Phone</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
@@ -214,12 +216,10 @@ function DonationAppointments() {
                           <strong>
                             {appointment.donor_name}
                           </strong>
+                        </td>
 
-                          <br />
-
-                          <small>
-                            {appointment.genotype}
-                          </small>
+                        <td>
+                          {appointment.genotype}
                         </td>
 
                         <td>
@@ -235,13 +235,11 @@ function DonationAppointments() {
                         </td>
 
                         <td>
+                          {appointment.donor_email}
+                        </td>
+
+                        <td>
                           {appointment.donor_phone}
-
-                          <br />
-
-                          <small>
-                            {appointment.donor_email}
-                          </small>
                         </td>
 
                         <td>

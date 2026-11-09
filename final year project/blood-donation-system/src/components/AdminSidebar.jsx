@@ -2,10 +2,17 @@ import { NavLink, Link, useNavigate, } from 'react-router';
 import {
   BarChart3,
   Building2,
+  CalendarDays,
+  ClipboardList,
+  Droplets,
+  FileText,
+  HeartHandshake,
   LayoutDashboard,
   Mail,
   MessageSquare,
+  Package,
   UserCog,
+  Users,
 } from 'lucide-react';
 import { logoutUser, } from '../services/authApi';
 import '../styles/newPages.css';
@@ -14,6 +21,13 @@ const menuItems = [
   ['/admin-dashboard', 'Dashboard', LayoutDashboard],
   ['/admin-hospitals', 'Manage Hospitals', Building2],
   ['/admin-users', 'Hospital Administrators', UserCog],
+  ['/admin-personnel', 'Personnel', Users],
+  ['/admin-donors', 'Donors', HeartHandshake],
+  ['/admin-seekers', 'Seekers', ClipboardList],
+  ['/admin-appointments', 'Appointments', CalendarDays],
+  ['/admin-donations', 'Donations', Droplets],
+  ['/admin-inventory', 'Inventory', Package],
+  ['/admin-requests', 'Blood Requests', FileText],
   ['/admin-notifications', 'Hospital Notices', Mail],
   ['/admin-reports', 'Hospital Reports', BarChart3],
   ['/admin-feedback', 'Public Feedback', MessageSquare],
@@ -36,7 +50,7 @@ async function handleLogout() {
   return (
     <aside className="organisation-sidebar">
       <div className="organisation-sidebar-heading">
-        <span>ORGANISATION</span>
+        <span>ADMIN</span>
         <h2>Administration</h2>
       </div>
 

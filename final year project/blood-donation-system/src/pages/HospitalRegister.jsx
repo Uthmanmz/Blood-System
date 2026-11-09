@@ -7,7 +7,7 @@ import {
 } from 'react-router';
 
 import {
-  apiPost,
+  apiUpload,
 } from '../services/api';
 
 import '../styles/newPages.css';
@@ -43,19 +43,9 @@ function HospitalRegister() {
           .get('hospitalName')
           .trim(),
 
-      address:
+      registration_number:
         values
-          .get('address')
-          .trim(),
-
-      state:
-        values
-          .get('state')
-          .trim(),
-
-      city:
-        values
-          .get('city')
+          .get('registrationNumber')
           .trim(),
 
       email:
@@ -68,14 +58,9 @@ function HospitalRegister() {
           .get('hospitalPhone')
           .trim(),
 
-      contact_name:
+      address:
         values
-          .get('contactName')
-          .trim(),
-
-      contact_email:
-        values
-          .get('contactEmail')
+          .get('address')
           .trim(),
     };
 
@@ -92,13 +77,67 @@ function HospitalRegister() {
     }
 
 
+    const certificate = values.get(
+      'certificate'
+    );
+
+
+    if (
+      !(certificate instanceof File) ||
+      certificate.size === 0
+    ) {
+      setMessage(
+        'Please attach the hospital identification certificate or license.'
+      );
+
+      return;
+    }
+
+
+    if (
+      ![
+        'image/jpeg',
+        'image/png',
+      ].includes(certificate.type)
+    ) {
+      setMessage(
+        'The certificate must be a JPG or PNG image.'
+      );
+
+      return;
+    }
+
+
+    if (certificate.size > 1024 * 1024) {
+      setMessage(
+        'The certificate image must be 1MB or smaller.'
+      );
+
+      return;
+    }
+
+
+    const formData =
+      new FormData();
+
+    Object.entries(payload)
+      .forEach(([name, value]) => {
+        formData.append(name, value);
+      });
+
+    formData.append(
+      'certificate',
+      certificate
+    );
+
+
     try {
       setSubmitting(true);
 
       const response =
-        await apiPost(
+        await apiUpload(
           '/hospitals/register.php',
-          payload
+          formData
         );
 
 
@@ -144,7 +183,7 @@ function HospitalRegister() {
             Apply to participate in the blood
             donation management network.
             Applications are reviewed by the
-            Organisation Admin before the
+            Admin before the
             hospital becomes active.
           </p>
 
@@ -197,42 +236,6 @@ function HospitalRegister() {
 
             <div className="application-field">
 
-              <label htmlFor="hospital-state">
-                State
-              </label>
-
-              <input
-                id="hospital-state"
-                name="state"
-                autoComplete="address-level1"
-                required
-              />
-
-            </div>
-
-
-            <div className="application-field">
-
-              <label htmlFor="hospital-city">
-                City / Town
-              </label>
-
-              <input
-                id="hospital-city"
-                name="city"
-                autoComplete="address-level2"
-                required
-              />
-
-            </div>
-
-          </div>
-
-
-          <div className="application-grid">
-
-            <div className="application-field">
-
               <label htmlFor="hospital-email">
                 Hospital Email
               </label>
@@ -267,14 +270,13 @@ function HospitalRegister() {
 
           <div className="application-field">
 
-            <label htmlFor="contact-name">
-              Contact Person's Full Name
+            <label htmlFor="hospital-registration">
+              Hospital ID / Registration Number
             </label>
 
             <input
-              id="contact-name"
-              name="contactName"
-              autoComplete="name"
+              id="hospital-registration"
+              name="registrationNumber"
               required
             />
 
@@ -283,16 +285,24 @@ function HospitalRegister() {
 
           <div className="application-field">
 
-            <label htmlFor="contact-email">
-              Contact Person's Email
+            <label htmlFor="hospital-certificate">
+              Identification Certificate / License
             </label>
 
             <input
-              id="contact-email"
-              name="contactEmail"
-              type="email"
+              id="hospital-certificate"
+              name="certificate"
+              type="file"
+              accept="image/jpeg,image/png"
               required
             />
+
+            <small className="application-hint">
+              Upload a clear JPG or PNG image
+              (maximum 1MB). The Admin reviews
+              it before your hospital is
+              approved.
+            </small>
 
           </div>
 
@@ -333,9 +343,10 @@ function HospitalRegister() {
               </p>
 
               <p>
-                Once approved, a Hospital Admin
-                account can be created for your
-                hospital.
+                Once approved, a temporary
+                password and a link to set your
+                password will be sent to the
+                hospital email address above.
               </p>
 
             </section>

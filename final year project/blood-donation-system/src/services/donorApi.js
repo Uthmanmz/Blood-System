@@ -47,9 +47,15 @@ export function getDonorDonationHistory() {
    HOSPITAL / PERSONNEL DONOR MANAGEMENT
 ========================================= */
 
-export function getHospitalDonors() {
+export function getHospitalDonors(hospitalId) {
+  const query = hospitalId
+    ? `?hospital_id=${encodeURIComponent(
+        hospitalId
+      )}`
+    : '';
+
   return apiGet(
-    '/donors/hospital-list.php'
+    `/donors/hospital-list.php${query}`
   );
 }
 
@@ -78,11 +84,18 @@ export function updateHospitalDonorAvailability(
 
 
 export function getHospitalDonorDonationHistory(
-  donorId
+  donorId,
+  hospitalId
 ) {
+  const query = hospitalId
+    ? `&hospital_id=${encodeURIComponent(
+        hospitalId
+      )}`
+    : '';
+
   return apiGet(
     `/donors/hospital-donation-history.php?donor_id=${encodeURIComponent(
       donorId
-    )}`
+    )}${query}`
   );
 }
