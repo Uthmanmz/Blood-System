@@ -16,6 +16,10 @@ import {
   apiGet,
 } from '../services/api';
 
+import {
+  cancelMyBloodRequest,
+} from '../services/bloodRequestApi';
+
 import '../styles/newPages.css';
 import '../styles/donorDashboard.css';
 
@@ -41,6 +45,12 @@ function TrackRequest() {
 
   const [error, setError] =
     useState('');
+
+  const [message, setMessage] =
+    useState('');
+
+  const [cancellingId, setCancellingId] =
+    useState(null);
 
 
   useEffect(() => {
@@ -154,6 +164,66 @@ function TrackRequest() {
       setError(
         'No blood request was found with that tracking number.'
       );
+    }
+  }
+
+
+  function canCancel(request) {
+    return [
+      'Submitted',
+      'Under Review',
+      'Approved',
+      'Ready for Collection',
+    ].includes(request.status);
+  }
+
+
+  async function handleCancel(request) {
+    const confirmed = window.confirm(
+      `Cancel blood request ${request.tracking_number}? This cannot be undone.`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setCancellingId(request.id);
+      setMessage('');
+
+      const response =
+        await cancelMyBloodRequest(
+          request.id
+        );
+
+      const cancellationReason =
+        response.data?.reason ||
+        'Cancelled by the seeker';
+
+      setRequests((current) =>
+        current.map((item) =>
+          item.id === request.id
+            ? {
+                ...item,
+                status: 'Cancelled',
+                cancellation_reason:
+                  cancellationReason,
+              }
+            : item
+        )
+      );
+
+      setMessage(
+        `Blood request ${request.tracking_number} was cancelled successfully.`
+      );
+
+    } catch (err) {
+      setMessage(
+        err.message ||
+          'Unable to cancel this blood request.'
+      );
+    } finally {
+      setCancellingId(null);
     }
   }
 
@@ -463,6 +533,20 @@ function TrackRequest() {
                   </p>
 
                 </div>
+              ) : selectedRequest.status ===
+                'Cancelled' ? (
+                <div className="workspace-panel">
+
+                  <strong>
+                    Request Cancelled
+                  </strong>
+
+                  <p>
+                    {selectedRequest.cancellation_reason ||
+                      'This blood request has been cancelled.'}
+                  </p>
+
+                </div>
               ) : (
                 <div className="request-progress">
 
@@ -506,6 +590,35 @@ function TrackRequest() {
                 </div>
               )}
 
+
+              {canCancel(selectedRequest) && (
+                <div className="management-actions">
+
+                  <button
+                    type="button"
+                    className="
+                      secondary-button
+                      secondary-button--danger
+                    "
+                    disabled={
+                      cancellingId ===
+                      selectedRequest.id
+                    }
+                    onClick={() =>
+                      handleCancel(
+                        selectedRequest
+                      )
+                    }
+                  >
+                    {cancellingId ===
+                    selectedRequest.id
+                      ? 'Cancelling...'
+                      : 'Cancel Request'}
+                  </button>
+
+                </div>
+              )}
+
             </section>
           )}
 
@@ -541,6 +654,16 @@ function TrackRequest() {
               </Link>
 
             </div>
+
+
+            {message && (
+              <p
+                className="application-message"
+                role="status"
+              >
+                {message}
+              </p>
+            )}
 
 
             {requests.length === 0 ? (
@@ -657,30 +780,59 @@ function TrackRequest() {
                           </td>
 
                           <td>
-                            <button
-                              type="button"
-                              className="secondary-button"
-                              onClick={() => {
-                                setSelectedRequestId(
+                            <div className="table-actions">
+
+                              <button
+                                type="button"
+                                className="secondary-button"
+                                onClick={() => {
+                                  setSelectedRequestId(
+                                    request.id
+                                  );
+
+                                  setSearchCode(
+                                    request
+                                      .tracking_number
+                                  );
+
+                                  setError('');
+
+                                  window.scrollTo({
+                                    top: 0,
+                                    behavior:
+                                      'smooth',
+                                  });
+                                }}
+                              >
+                                View
+                              </button>
+
+
+                              {canCancel(request) && (
+                                <button
+                                  type="button"
+                                  className="
+                                    secondary-button
+                                    secondary-button--danger
+                                  "
+                                  disabled={
+                                    cancellingId ===
+                                    request.id
+                                  }
+                                  onClick={() =>
+                                    handleCancel(
+                                      request
+                                    )
+                                  }
+                                >
+                                  {cancellingId ===
                                   request.id
-                                );
+                                    ? '...'
+                                    : 'Cancel'}
+                                </button>
+                              )}
 
-                                setSearchCode(
-                                  request
-                                    .tracking_number
-                                );
-
-                                setError('');
-
-                                window.scrollTo({
-                                  top: 0,
-                                  behavior:
-                                    'smooth',
-                                });
-                              }}
-                            >
-                              View
-                            </button>
+                            </div>
                           </td>
 
                         </tr>

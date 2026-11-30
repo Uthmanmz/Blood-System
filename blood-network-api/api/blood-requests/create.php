@@ -6,6 +6,8 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/validation.php';
 require_once __DIR__ . '/../../helpers/notificationDelivery.php';
+require_once __DIR__ . '/../../helpers/compatibility.php';
+require_once __DIR__ . '/../../helpers/donationCalls.php';
 
 require_once __DIR__ . '/../../middleware/auth.php';
 require_once __DIR__ . '/../../middleware/role.php';
@@ -330,10 +332,189 @@ $requestStmt->execute([
     $notificationId = (int) $pdo->lastInsertId();
 
     $pdo->commit();
-    
+
     afterResponse(function () use ($pdo, $notificationId) {
         deliverNotification($pdo, $notificationId);
     });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | SHORTFALL BECOMES A CALL FOR DONATION
+    |--------------------------------------------------------------------------
+    |
+    | The request is already saved at this point, so nothing below may make
+    | the seeker think it was not. If the network cannot cover what was
+    | asked for, the difference is published as a call so compatible donors
+    | can respond. Patient name, additional information and the seeker's
+    | contact details are never copied onto the call.
+    |
+    */
+
+    $callCreated = false;
+    $callId = null;
+    $callNotified = 0;
+    $availableUnits = 0;
+    $shortfall = 0;
+
+    try {
+        $availableUnits = compatibleAvailableUnits(
+            $pdo,
+            $bloodGroup,
+            'Kano'
+        );
+
+        $shortfall = max(
+            0,
+            $quantity - $availableUnits
+        );
+
+        if ($shortfall > 0) {
+            $existingCall = openCallFor(
+                $pdo,
+                $hospitalId,
+                $bloodGroup
+            );
+
+            if ($existingCall !== null) {
+                /*
+                 * A second request for the same hospital and group joins
+                 * the call already running rather than posting a
+                 * duplicate, and does not re-email the same donors.
+                 */
+                $callId = (int) $existingCall['id'];
+
+                $mergedUnits = min(
+                    20,
+                    (int) $existingCall['units_needed'] + $shortfall
+                );
+
+                $pdo->prepare("
+                    UPDATE donation_calls
+                    SET units_needed = ?
+                    WHERE id = ?
+                ")->execute([$mergedUnits, $callId]);
+
+            } else {
+                $closesAt = (new DateTimeImmutable())->modify(
+                    $urgency === 'Urgent'
+                        ? '+7 days'
+                        : '+14 days'
+                );
+
+                $insertCall = $pdo->prepare("
+                    INSERT INTO donation_calls (
+                        hospital_id,
+                        blood_group,
+                        units_needed,
+                        urgency,
+                        source,
+                        blood_request_id,
+                        status,
+                        closes_at,
+                        created_by
+                    )
+                    VALUES (
+                        ?,
+                        ?,
+                        ?,
+                        ?,
+                        'Request',
+                        ?,
+                        'Open',
+                        ?,
+                        ?
+                    )
+                ");
+
+                /*
+                 * units_needed is a tinyint (max 255). A request for more
+                 * units than a call can represent is published at the same
+                 * ceiling the merge path uses, rather than failing the
+                 * insert and posting no call at all.
+                 */
+                $callUnits = min(20, $shortfall);
+
+                if ($shortfall > $callUnits) {
+                    error_log(
+                        "blood_request {$requestId}: shortfall {$shortfall} " .
+                        "capped to {$callUnits} on the call"
+                    );
+                }
+
+                $insertCall->execute([
+                    $hospitalId,
+                    $bloodGroup,
+                    $callUnits,
+                    $urgency,
+                    $requestId,
+                    $closesAt->format('Y-m-d H:i:s'),
+                    // created_by stays NULL: no hospital user posted this
+                    // one. The originating request is on blood_request_id.
+                    null
+                ]);
+
+                $callId = (int) $pdo->lastInsertId();
+                $callCreated = true;
+
+                $callNotified = queueCallNotifications(
+                    $pdo,
+                    [
+                        'id' => $callId,
+                        'hospital_id' => $hospitalId,
+                        'blood_group' => $bloodGroup,
+                        'units_needed' => $shortfall,
+                        'urgency' => $urgency,
+                        'closes_at' => $closesAt->format('Y-m-d H:i:s')
+                    ]
+                );
+            }
+        }
+
+    } catch (Throwable $e) {
+        error_log(
+            "blood_request {$requestId}: posting a call failed: " .
+            $e->getMessage()
+        );
+    }
+
+
+    if ($callNotified > 0 && $callId !== null) {
+        $pendingStmt = $pdo->prepare("
+            SELECT id
+            FROM notifications
+            WHERE donation_call_id = ?
+              AND email_status = 'Pending'
+            ORDER BY id
+        ");
+
+        $pendingStmt->execute([$callId]);
+
+        $callNotificationIds = array_map(
+            'intval',
+            $pendingStmt->fetchAll(PDO::FETCH_COLUMN)
+        );
+
+        afterResponse(function () use ($pdo, $callNotificationIds) {
+            foreach ($callNotificationIds as $callNotificationId) {
+                try {
+                    deliverNotification(
+                        $pdo,
+                        $callNotificationId
+                    );
+
+                } catch (Throwable $e) {
+                    error_log(
+                        "donation invitation {$callNotificationId} failed: " .
+                        $e->getMessage()
+                    );
+                }
+
+                usleep(200000);
+            }
+        });
+    }
+
 
     jsonResponse(
         true,
@@ -347,7 +528,12 @@ $requestStmt->execute([
             'quantity' => $quantity,
             'urgency' => $urgency,
             'status' => 'Submitted',
-            'delivery_channel' => $deliveryChannel
+            'delivery_channel' => $deliveryChannel,
+            'units_available' => $availableUnits,
+            'shortfall' => $shortfall,
+            'call_created' => $callCreated,
+            'call_id' => $callId,
+            'donors_notified' => $callNotified
         ],
         201
     );

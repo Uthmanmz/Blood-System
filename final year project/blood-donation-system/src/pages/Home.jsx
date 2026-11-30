@@ -1,8 +1,62 @@
+import {
+  useEffect,
+  useState,
+} from 'react';
+
 import { Link } from 'react-router';
 import systemConfig from '../config/systemConfig';
+import { getPublicCalls } from '../services/donationCallsApi';
 import '../styles/home.css';
+import '../styles/calls.css';
+
+
+function readableDate(value) {
+  const date = new Date(
+    String(value).replace(' ', 'T')
+  );
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return date.toLocaleDateString(
+    undefined,
+    {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }
+  );
+}
+
 
 function Home() {
+  const [calls, setCalls] = useState([]);
+
+
+  useEffect(() => {
+    let active = true;
+
+    getPublicCalls({ limit: 3 })
+      .then((response) => {
+        if (active) {
+          setCalls(
+            response.data.calls || []
+          );
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCalls([]);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+
   return (
     <main>
 
@@ -57,6 +111,59 @@ function Home() {
           </p>
         </div>
       </section>
+
+      <section className="availability-section">
+        <div className="section-heading">
+          <p>CALLS FOR DONATION</p>
+
+          <h2>Hospitals Asking for Blood Now</h2>
+
+          <span>
+            Open appeals from approved Kano hospitals. Respond if your
+            blood group is compatible.
+          </span>
+        </div>
+
+        {calls.length === 0 ? (
+          <p className="home-calls-empty">
+            No open call right now. Register as a donor and we will email
+            you the moment your blood group is needed.
+          </p>
+        ) : (
+          <div className="home-call-grid">
+
+            {calls.map((call) => (
+              <article
+                className="home-call-card"
+                key={call.id}
+              >
+                <strong>
+                  {call.blood_group}
+                </strong>
+
+                <p>{call.hospital_name}</p>
+
+                <p>
+                  {call.units_needed} unit
+                  {call.units_needed === 1 ? '' : 's'} needed · closes{' '}
+                  {readableDate(call.closes_at)}
+                </p>
+              </article>
+            ))}
+
+          </div>
+        )}
+
+        <div className="home-action-panel">
+          <Link
+            className="application-button"
+            to="/calls"
+          >
+            View All Calls
+          </Link>
+        </div>
+      </section>
+
 
       <section className="availability-section">
         <div className="section-heading">

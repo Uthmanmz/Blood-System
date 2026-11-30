@@ -13,6 +13,7 @@ import {
   CalendarPlus,
   History,
   LayoutDashboard,
+  Megaphone,
   User,
 } from 'lucide-react';
 
@@ -27,7 +28,7 @@ import '../styles/donorDashboard.css';
 
 function DonorSidebar() {
   const [hospitalName, setHospitalName] =
-    useState('Hospital Portal');
+    useState('Blood Network');
 
 
   useEffect(() => {
@@ -49,7 +50,7 @@ function DonorSidebar() {
       }
     } catch {
       setHospitalName(
-        'Hospital Portal'
+        'Blood Network'
       );
     }
   }
@@ -83,6 +84,14 @@ function DonorSidebar() {
             aria-hidden="true"
           />
           <span>Availability</span>
+        </NavLink>
+
+        <NavLink to="/donor-calls">
+          <Megaphone
+            size={18}
+            aria-hidden="true"
+          />
+          <span>Calls for Donation</span>
         </NavLink>
 
         <NavLink to="/schedule-donation">

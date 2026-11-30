@@ -42,7 +42,7 @@ $stmt = $pdo->prepare("
     INNER JOIN donor_profiles d
         ON d.user_id = u.id
 
-    INNER JOIN hospitals h
+    LEFT JOIN hospitals h
         ON h.id = d.registration_hospital_id
 
     WHERE u.id = ?

@@ -16,6 +16,7 @@ CREATE TABLE `appointments` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `hospital_id` int(10) unsigned NOT NULL,
   `donor_id` int(10) unsigned NOT NULL,
+  `donation_call_id` int(10) unsigned DEFAULT NULL,
   `appointment_date` date NOT NULL,
   `appointment_time` time NOT NULL,
   `note` text DEFAULT NULL,
@@ -31,7 +32,9 @@ CREATE TABLE `appointments` (
   KEY `idx_appointment_donor` (`donor_id`),
   KEY `idx_appointment_date` (`appointment_date`),
   KEY `idx_appointment_status` (`status`),
+  KEY `idx_appointment_call` (`donation_call_id`),
   KEY `fk_appointment_cancelled_by` (`cancelled_by`),
+  CONSTRAINT `fk_appointment_call` FOREIGN KEY (`donation_call_id`) REFERENCES `donation_calls` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_appointment_cancelled_by` FOREIGN KEY (`cancelled_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_appointment_donor` FOREIGN KEY (`donor_id`) REFERENCES `donor_profiles` (`id`) ON UPDATE CASCADE,
   CONSTRAINT `fk_appointment_hospital` FOREIGN KEY (`hospital_id`) REFERENCES `hospitals` (`id`) ON UPDATE CASCADE
@@ -170,6 +173,36 @@ CREATE TABLE `donation_status_history` (
   CONSTRAINT `fk_donation_history_donation` FOREIGN KEY (`donation_id`) REFERENCES `donations` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `donation_calls`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `donation_calls` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `hospital_id` int(10) unsigned NOT NULL,
+  `blood_group` enum('A+','A-','B+','B-','AB+','AB-','O+','O-') NOT NULL,
+  `units_needed` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `units_fulfilled` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `urgency` enum('Routine','Urgent') NOT NULL DEFAULT 'Routine',
+  `source` enum('Hospital','Request') NOT NULL DEFAULT 'Hospital',
+  `blood_request_id` int(10) unsigned DEFAULT NULL,
+  `status` enum('Open','Fulfilled','Expired','Cancelled') NOT NULL DEFAULT 'Open',
+  `closes_at` datetime NOT NULL,
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `closed_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_call_hospital` (`hospital_id`),
+  KEY `idx_call_status` (`status`),
+  KEY `idx_call_group` (`blood_group`),
+  KEY `idx_call_closes` (`closes_at`),
+  KEY `fk_call_request` (`blood_request_id`),
+  KEY `fk_call_created_by` (`created_by`),
+  CONSTRAINT `fk_call_hospital` FOREIGN KEY (`hospital_id`) REFERENCES `hospitals` (`id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_call_request` FOREIGN KEY (`blood_request_id`) REFERENCES `blood_requests` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_call_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `donations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -207,7 +240,7 @@ DROP TABLE IF EXISTS `donor_profiles`;
 CREATE TABLE `donor_profiles` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int(10) unsigned NOT NULL,
-  `registration_hospital_id` int(10) unsigned NOT NULL,
+  `registration_hospital_id` int(10) unsigned DEFAULT NULL,
   `gender` enum('Male','Female') NOT NULL,
   `date_of_birth` date NOT NULL,
   `blood_group` enum('A+','A-','B+','B-','AB+','AB-','O+','O-') NOT NULL,
@@ -318,6 +351,7 @@ CREATE TABLE `notifications` (
   `is_read` tinyint(1) NOT NULL DEFAULT 0,
   `read_at` datetime DEFAULT NULL,
   `blood_request_id` int(10) unsigned DEFAULT NULL,
+  `donation_call_id` int(10) unsigned DEFAULT NULL,
   `donation_id` int(10) unsigned DEFAULT NULL,
   `appointment_id` int(10) unsigned DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
@@ -326,10 +360,12 @@ CREATE TABLE `notifications` (
   KEY `idx_notification_channel` (`delivery_channel`),
   KEY `idx_notification_created` (`created_at`),
   KEY `idx_notification_request` (`blood_request_id`),
+  KEY `idx_notification_call` (`donation_call_id`),
   KEY `fk_notification_sender` (`sent_by`),
   KEY `fk_notification_donation` (`donation_id`),
   KEY `fk_notification_appointment` (`appointment_id`),
   CONSTRAINT `fk_notification_appointment` FOREIGN KEY (`appointment_id`) REFERENCES `appointments` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_notification_call` FOREIGN KEY (`donation_call_id`) REFERENCES `donation_calls` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_notification_donation` FOREIGN KEY (`donation_id`) REFERENCES `donations` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_notification_recipient` FOREIGN KEY (`recipient_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_notification_request` FOREIGN KEY (`blood_request_id`) REFERENCES `blood_requests` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,

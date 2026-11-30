@@ -4,7 +4,6 @@ import {
 } from 'react';
 
 import DonorSidebar from '../components/DonorSidebar';
-import DonorHospitalStatus from '../components/DonorHospitalStatus';
 
 import {
   getDonorProfile,
@@ -93,23 +92,10 @@ function DonorAvailability() {
           </p>
         ) : (
           <>
-            <DonorHospitalStatus
-              status={
-                donor.hospital_status
-              }
-            />
-
             <section className="workspace-panel">
               <h2>
                 {donor.full_name}
               </h2>
-
-              <p>
-                Registered Hospital:{' '}
-                <strong>
-                  {donor.hospital_name}
-                </strong>
-              </p>
 
               <p>
                 Current Preference:{' '}

@@ -4,3 +4,6 @@
 
 # Uploaded hospital certificates stay on the server, not in git.
 /uploads/hospital-certificates/
+
+# Mail captured by log mode.
+/storage/

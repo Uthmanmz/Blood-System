@@ -72,9 +72,6 @@ function PersonnelNotifications() {
   const [message, setMessage] =
     useState('');
 
-  const [deliveryResult, setDeliveryResult] =
-    useState(null);
-
 
   useEffect(() => {
     loadPage();
@@ -165,7 +162,6 @@ function PersonnelNotifications() {
     try {
       setSending(true);
       setMessage('');
-      setDeliveryResult(null);
 
       const response =
         await sendNotification({
@@ -187,10 +183,6 @@ function PersonnelNotifications() {
 
       setMessage(
         response.message
-      );
-
-      setDeliveryResult(
-        response.data
       );
 
       setSubject('');
@@ -450,69 +442,6 @@ function PersonnelNotifications() {
             </button>
 
           </form>
-
-
-          {deliveryResult && (
-            <div className="management-section">
-
-              <h3>
-                Delivery Result
-              </h3>
-
-              <p>
-                <strong>
-                  Recipient:
-                </strong>{' '}
-                {
-                  deliveryResult.recipient_name
-                }
-              </p>
-
-              <p>
-                <strong>
-                  Channel:
-                </strong>{' '}
-                {
-                  deliveryResult.delivery_channel
-                }
-              </p>
-
-              <p>
-                <strong>
-                  Email:
-                </strong>{' '}
-                {
-                  deliveryResult.email_status
-                }
-              </p>
-
-              {deliveryResult.email_error && (
-                <p>
-                  {
-                    deliveryResult.email_error
-                  }
-                </p>
-              )}
-
-              <p>
-                <strong>
-                  SMS:
-                </strong>{' '}
-                {
-                  deliveryResult.sms_status
-                }
-              </p>
-
-              {deliveryResult.sms_error && (
-                <p>
-                  {
-                    deliveryResult.sms_error
-                  }
-                </p>
-              )}
-
-            </div>
-          )}
 
         </section>
 

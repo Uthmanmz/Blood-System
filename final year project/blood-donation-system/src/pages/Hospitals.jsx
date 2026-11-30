@@ -154,9 +154,7 @@ function Hospitals() {
                   <div className="management-actions">
                     <Link
                       className="secondary-button"
-                      to={`/become-donor?hospitalId=${encodeURIComponent(
-                        hospital.id
-                      )}`}
+                      to="/become-donor"
                     >
                       Register as Donor
                     </Link>

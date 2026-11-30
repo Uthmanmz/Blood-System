@@ -82,7 +82,6 @@ function requireAuth(): array
 
     /*
      * Refresh important session values from the database.
-     * Do not trust old session data forever.
      */
     $_SESSION['user_id'] = (int) $user['id'];
     $_SESSION['role'] = $user['role'];

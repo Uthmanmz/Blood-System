@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ClipboardList,
   LayoutDashboard,
+  Megaphone,
   Package,
   Users,
 } from 'lucide-react';
@@ -45,6 +46,12 @@ const links = [
     'Appointments',
     PERSONNEL_PERMISSIONS.APPOINTMENTS,
     CalendarDays,
+  ],
+  [
+    '/personnel-calls',
+    'Calls for Donation',
+    PERSONNEL_PERMISSIONS.APPOINTMENTS,
+    Megaphone,
   ],
   [
     '/personnel-completed-donations',

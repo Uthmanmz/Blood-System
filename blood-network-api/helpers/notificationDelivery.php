@@ -107,12 +107,7 @@ function deliverNotification(
         );
 
 
-        /*
-         * No API token yet:
-         * keep SMS Pending instead of falsely
-         * marking it Failed.
-         */
-        if (
+                if (
             isset($smsResult['configured'])
             &&
             $smsResult['configured'] === false

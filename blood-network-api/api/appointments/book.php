@@ -7,6 +7,8 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/validation.php';
 require_once __DIR__ . '/../../helpers/notificationDelivery.php';
+require_once __DIR__ . '/../../helpers/compatibility.php';
+require_once __DIR__ . '/../../helpers/eligibility.php';
 
 require_once __DIR__ . '/../../middleware/auth.php';
 require_once __DIR__ . '/../../middleware/role.php';
@@ -41,6 +43,25 @@ if (!empty($missing)) {
     );
 }
 
+/*
+ * A donor may no longer book against a hospital of their own choosing.
+ * Every appointment answers a call, which is what ties the booking to a
+ * blood group, a hospital and a real shortage.
+ */
+if (
+    !isset($data['donation_call_id']) ||
+    (int) $data['donation_call_id'] <= 0
+) {
+    jsonResponse(
+        false,
+        'Appointments must be made from an open call for donation',
+        [],
+        422
+    );
+}
+
+$callId = (int) $data['donation_call_id'];
+
 $appointmentDate = trim($data['appointment_date']);
 $appointmentTime = trim($data['appointment_time']);
 
@@ -65,6 +86,7 @@ if (!in_array($deliveryChannel, $allowedChannels, true)) {
         400
     );
 }
+
 
 /*
 |--------------------------------------------------------------------------
@@ -180,28 +202,28 @@ $pdo = $database->connect();
 |--------------------------------------------------------------------------
 | GET LOGGED-IN DONOR PROFILE
 |--------------------------------------------------------------------------
+|
+| The donor's own hospital is no longer needed to book: the hospital comes
+| from the call below. The registration hospital is only read, never
+| required, so a donor whose hospital was cleared can still respond.
+|
 */
 
-    $donorStmt = $pdo->prepare("
+$donorStmt = $pdo->prepare("
     SELECT
         d.id AS donor_id,
+        d.blood_group,
         d.registration_hospital_id,
 
         u.id AS user_id,
         u.full_name,
         u.email,
-        u.phone,
-
-        h.name AS hospital_name,
-        h.status AS hospital_status
+        u.phone
 
     FROM donor_profiles d
 
     INNER JOIN users u
         ON u.id = d.user_id
-
-    INNER JOIN hospitals h
-        ON h.id = d.registration_hospital_id
 
     WHERE d.user_id = ?
 
@@ -223,31 +245,139 @@ if (!$donor) {
     );
 }
 
+$donorId = (int) $donor['donor_id'];
+
 
 /*
 |--------------------------------------------------------------------------
-| HOSPITAL MUST STILL BE APPROVED
+| THE CALL BEING ANSWERED
 |--------------------------------------------------------------------------
 */
 
-if ($donor['hospital_status'] !== 'Approved') {
+$callStmt = $pdo->prepare("
+    SELECT
+        dc.id,
+        dc.hospital_id,
+        dc.blood_group,
+        dc.units_needed,
+        dc.status,
+        dc.closes_at,
+
+        h.name AS hospital_name,
+        h.status AS hospital_status
+
+    FROM donation_calls dc
+
+    INNER JOIN hospitals h
+        ON h.id = dc.hospital_id
+
+    WHERE dc.id = ?
+
+    LIMIT 1
+");
+
+$callStmt->execute([$callId]);
+
+$call = $callStmt->fetch();
+
+if (!$call) {
     jsonResponse(
         false,
-        'Your registered hospital is currently unavailable for appointments',
+        'Call for donation not found',
+        [],
+        404
+    );
+}
+
+if ($call['status'] !== 'Open') {
+    jsonResponse(
+        false,
+        'This call is no longer open',
+        [
+            'status' => $call['status']
+        ],
+        422
+    );
+}
+
+if (strtotime($call['closes_at']) < time()) {
+    jsonResponse(
+        false,
+        'This call has already closed',
+        [],
+        422
+    );
+}
+
+if ($call['hospital_status'] !== 'Approved') {
+    jsonResponse(
+        false,
+        'This hospital is not currently accepting donations',
         [],
         403
     );
 }
 
-$donorId = (int) $donor['donor_id'];
+if (!canDonateTo($donor['blood_group'], $call['blood_group'])) {
+    jsonResponse(
+        false,
+        'Your blood group cannot be used for this call',
+        [
+            'donor_blood_group' => $donor['blood_group'],
+            'call_blood_group' => $call['blood_group']
+        ],
+        422
+    );
+}
 
-$hospitalId =
-    (int) $donor['registration_hospital_id'];
+$eligibility = isEligibleToDonate($pdo, $donorId);
+
+if (!$eligibility['eligible']) {
+    jsonResponse(
+        false,
+        $eligibility['reason'],
+        [
+            'eligible' => false,
+            'next_eligible_date' =>
+                $eligibility['next_eligible_date'],
+            'last_donation_date' =>
+                $eligibility['last_donation_date']
+        ],
+        422
+    );
+}
 
 
 /*
 |--------------------------------------------------------------------------
-| PREVENT DUPLICATE ACTIVE APPOINTMENT ON SAME DATE
+| ONE BOOKING PER DONOR PER CALL
+|--------------------------------------------------------------------------
+*/
+
+$existingStmt = $pdo->prepare("
+    SELECT id
+    FROM appointments
+    WHERE donor_id = ?
+      AND donation_call_id = ?
+      AND status = 'Scheduled'
+    LIMIT 1
+");
+
+$existingStmt->execute([$donorId, $callId]);
+
+if ($existingStmt->fetch()) {
+    jsonResponse(
+        false,
+        'You have already booked this call',
+        [],
+        409
+    );
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| PREVENT TWO APPOINTMENTS ON THE SAME DATE
 |--------------------------------------------------------------------------
 */
 
@@ -277,47 +407,126 @@ if ($duplicateStmt->fetch()) {
 
 /*
 |--------------------------------------------------------------------------
-| CREATE APPOINTMENT
+| CAPACITY, THEN BOOKING
 |--------------------------------------------------------------------------
+|
+| Overbooking absorbs no-shows. The recount and the insert share one
+| transaction with the call row locked, so two donors booking at the same
+| moment cannot both slip past the last place.
+|
 */
 
+$config = require __DIR__ . '/../../config/app.php';
+
+$overbookFactor = (int) ($config['overbook_factor'] ?? 2);
+
+$capacity = (int) $call['units_needed'] * $overbookFactor;
+
+$hospitalId = (int) $call['hospital_id'];
+
 try {
+    $pdo->beginTransaction();
+
+    $lockStmt = $pdo->prepare("
+        SELECT status, closes_at
+        FROM donation_calls
+        WHERE id = ?
+        FOR UPDATE
+    ");
+
+    $lockStmt->execute([$callId]);
+
+    $locked = $lockStmt->fetch();
+
+    if (
+        !$locked ||
+        $locked['status'] !== 'Open' ||
+        strtotime($locked['closes_at']) < time()
+    ) {
+        $pdo->rollBack();
+
+        jsonResponse(
+            false,
+            'This call is no longer open',
+            [],
+            409
+        );
+    }
+
+    $countStmt = $pdo->prepare("
+        SELECT COUNT(*) AS booked
+        FROM appointments
+        WHERE donation_call_id = ?
+          AND status = 'Scheduled'
+    ");
+
+    $countStmt->execute([$callId]);
+
+    if ((int) $countStmt->fetchColumn() >= $capacity) {
+        $pdo->rollBack();
+
+        jsonResponse(
+            false,
+            'This call is fully booked',
+            [
+                'capacity' => $capacity
+            ],
+            409
+        );
+    }
 
     $stmt = $pdo->prepare("
-    INSERT INTO appointments (
-        hospital_id,
-        donor_id,
-        appointment_date,
-        appointment_time,
-        note,
-        delivery_channel,
-        status
-    )
+        INSERT INTO appointments (
+            hospital_id,
+            donor_id,
+            donation_call_id,
+            appointment_date,
+            appointment_time,
+            note,
+            delivery_channel,
+            status
+        )
+        VALUES (
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
+            'Scheduled'
+        )
+    ");
 
-    VALUES (
-        ?,
-        ?,
-        ?,
-        ?,
-        ?,
-        ?,
-        'Scheduled'
-    )
-");
+    $stmt->execute([
+        $hospitalId,
+        $donorId,
+        $callId,
+        $appointmentDate,
+        $appointmentTime,
+        $note ?: null,
+        $deliveryChannel
+    ]);
 
-$stmt->execute([
-    $hospitalId,
-    $donorId,
-    $appointmentDate,
-    $appointmentTime,
-    $note ?: null,
-    $deliveryChannel
-]);
+    $appointmentId = (int) $pdo->lastInsertId();
 
-    $appointmentId =
-        (int) $pdo->lastInsertId();
+    $pdo->commit();
 
-        $smsStatus =
+} catch (PDOException $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+
+    jsonResponse(
+        false,
+        'Unable to book appointment',
+        [],
+        500
+    );
+}
+
+
+$smsStatus =
     in_array($deliveryChannel, ['SMS', 'Both'], true)
         ? 'Pending'
         : 'Not Selected';
@@ -326,7 +535,6 @@ $emailStatus =
     in_array($deliveryChannel, ['Email', 'Both'], true)
         ? 'Pending'
         : 'Not Selected';
-
 
 $notificationStmt = $pdo->prepare("
     INSERT INTO notifications (
@@ -361,12 +569,14 @@ $subject = 'Donation Appointment Booked';
 
 $message =
     'Your donation appointment has been booked successfully at ' .
-    $donor['hospital_name'] .
+    $call['hospital_name'] .
     ' for ' .
     $appointmentDate .
     ' at ' .
     $appointmentTime .
-    '.';
+    '. You are responding to the open call for ' .
+    $call['blood_group'] .
+    ' blood.';
 
 $notificationStmt->execute([
     $donor['user_id'],
@@ -387,28 +597,18 @@ afterResponse(function () use ($pdo, $notificationId) {
     deliverNotification($pdo, $notificationId);
 });
 
-    jsonResponse(
-        true,
-        'Appointment booked successfully',
+jsonResponse(
+    true,
+    'Appointment booked successfully',
     [
-    'appointment_id' => $appointmentId,
-    'hospital_id' => $hospitalId,
-    'hospital_name' => $donor['hospital_name'],
-    'appointment_date' => $appointmentDate,
-    'appointment_time' => $appointmentTime,
-    'delivery_channel' => $deliveryChannel,
-    'status' => 'Scheduled'
+        'appointment_id' => $appointmentId,
+        'hospital_id' => $hospitalId,
+        'hospital_name' => $call['hospital_name'],
+        'donation_call_id' => $callId,
+        'appointment_date' => $appointmentDate,
+        'appointment_time' => $appointmentTime,
+        'delivery_channel' => $deliveryChannel,
+        'status' => 'Scheduled'
     ],
-        201
-    );
-
-
-} catch (PDOException $e) {
-
-    jsonResponse(
-        false,
-        'Unable to book appointment',
-        [],
-        500
-    );
-}
+    201
+);

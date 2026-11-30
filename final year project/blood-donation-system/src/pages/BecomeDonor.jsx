@@ -1,113 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useState } from 'react';
+import { Link } from 'react-router';
 
-import { apiGet, apiPost } from '../services/api';
+import { apiPost } from '../services/api';
 
 import '../styles/newPages.css';
 
 function BecomeDonor() {
-  const [searchParams] = useSearchParams();
-
-  const hospitalFromUrl =
-    searchParams.get('hospitalId') || '';
-
-  const [hospitals, setHospitals] = useState([]);
-  const [hospitalId, setHospitalId] =
-    useState(hospitalFromUrl);
-
-  const [loadingHospitals, setLoadingHospitals] =
-    useState(true);
-
   const [submitting, setSubmitting] =
     useState(false);
 
   const [message, setMessage] = useState('');
   const [success, setSuccess] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-
-    async function loadHospitals() {
-      try {
-        setLoadingHospitals(true);
-        setMessage('');
-
-        const result = await apiGet(
-          '/hospitals/approved-list.php'
-        );
-console.log('DONOR HOSPITAL RESPONSE:', result);
-        if (!active) return;
-
-        const approvedHospitals =
-          result.data?.hospitals || [];
-        console.log(
-          'APPROVED HOSPITALS:',
-          approvedHospitals
-        );
-        setHospitals(approvedHospitals);
-
-        if (hospitalFromUrl) {
-          const exists = approvedHospitals.some(
-            (hospital) =>
-              String(hospital.id) ===
-              String(hospitalFromUrl)
-          );
-
-          if (exists) {
-            setHospitalId(
-              String(hospitalFromUrl)
-            );
-          } else {
-            setHospitalId('');
-
-            setMessage(
-              'The selected hospital is not available for donor registration.'
-            );
-          }
-        }
-      } catch (error) {
-        if (!active) return;
-
-        setMessage(
-          error.message ||
-            'Unable to load approved hospitals.'
-        );
-      } finally {
-        if (active) {
-          setLoadingHospitals(false);
-        }
-      }
-    }
-
-    loadHospitals();
-
-    return () => {
-      active = false;
-    };
-  }, [hospitalFromUrl]);
-
-  const selectedHospital = useMemo(
-    () =>
-      hospitals.find(
-        (hospital) =>
-          String(hospital.id) ===
-          String(hospitalId)
-      ) || null,
-    [hospitals, hospitalId]
-  );
-
   async function handleSubmit(event) {
     event.preventDefault();
 
     setMessage('');
     setSuccess(false);
-
-    if (!hospitalId) {
-      setMessage(
-        'Please select an approved hospital.'
-      );
-      return;
-    }
 
     const form = event.currentTarget;
     const values = new FormData(form);
@@ -151,9 +60,6 @@ console.log('DONOR HOSPITAL RESPONSE:', result);
         .get('address')
         .trim(),
 
-      hospital_id:
-        Number(hospitalId),
-
       available_for_donation:
         values.get('available') === 'on',
     };
@@ -174,10 +80,6 @@ console.log('DONOR HOSPITAL RESPONSE:', result);
       );
 
       form.reset();
-
-      setHospitalId(
-        String(hospitalId)
-      );
     } catch (error) {
       setSuccess(false);
 
@@ -201,79 +103,12 @@ console.log('DONOR HOSPITAL RESPONSE:', result);
           <h1>Become a Donor</h1>
 
           <p>
-            Create a donor account and register
-            with one approved hospital in the
-            blood donation network.
+            Create a donor account. When a
+            hospital posts a call for your blood
+            group, you will be notified and can
+            book a donation at that hospital.
           </p>
         </header>
-
-        <section className="workspace-panel">
-          <h2>Registration Hospital</h2>
-
-          <label className="application-field">
-            Select Hospital
-
-            <select
-              className="organisation-select"
-              value={hospitalId}
-              onChange={(event) => {
-                setHospitalId(
-                  event.target.value
-                );
-
-                setMessage('');
-              }}
-              disabled={loadingHospitals}
-              required
-            >
-              <option value="">
-                {loadingHospitals
-                  ? 'Loading hospitals...'
-                  : 'Select Hospital'}
-              </option>
-
-              {hospitals.map(
-                (hospital) => (
-                  <option
-                    key={hospital.id}
-                    value={hospital.id}
-                  >
-                    {hospital.name}
-                  </option>
-                )
-              )}
-            </select>
-          </label>
-
-          {selectedHospital && (
-            <div className="registration-hospital-summary">
-              <strong>
-                {selectedHospital.name}
-              </strong>
-
-              {selectedHospital.address && (
-                <p>
-                  {selectedHospital.address}
-                </p>
-              )}
-
-              <p>
-                {[
-                  selectedHospital.city,
-                  selectedHospital.state,
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
-              </p>
-
-              <p>
-                This hospital will become your
-                permanent registration hospital
-                for donation appointments.
-              </p>
-            </div>
-          )}
-        </section>
 
         <form
           className="application-form"
@@ -459,43 +294,13 @@ console.log('DONOR HOSPITAL RESPONSE:', result);
             Availability indicates your
             willingness to donate. Medical
             eligibility is determined separately
-            by the hospital.
-          </p>
-
-          {selectedHospital && (
-            <fieldset className="permission-options">
-              <legend>
-                Registration Confirmation
-              </legend>
-
-              <label>
-                <input
-                  type="checkbox"
-                  required
-                />
-
-                I confirm that I am registering
-                with {selectedHospital.name}.
-              </label>
-            </fieldset>
-          )}
-
-          <p className="registration-submit-hospital">
-            Registering with:{' '}
-            <strong>
-              {selectedHospital?.name ||
-                'No hospital selected'}
-            </strong>
+            by the hospital when you attend.
           </p>
 
           <button
             className="application-button"
             type="submit"
-            disabled={
-              !hospitalId ||
-              loadingHospitals ||
-              submitting
-            }
+            disabled={submitting}
           >
             {submitting
               ? 'Creating Account...'

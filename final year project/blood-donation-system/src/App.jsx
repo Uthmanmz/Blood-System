@@ -11,6 +11,7 @@ import Footer from './components/Footer';
 import Home from './pages/Home';
 import About from './pages/About';
 import FindBlood from './pages/FindBlood';
+import CallsForDonation from './pages/CallsForDonation';
 import SeekerFindBlood from './pages/SeekerFindBlood';
 import RequestBlood from './pages/RequestBlood';
 import BecomeDonor from './pages/BecomeDonor';
@@ -26,6 +27,7 @@ import DonorDashboard from './pages/DonorDashboard';
 import DonorProfile from './pages/DonorProfile';
 import DonorAvailability from './pages/DonorAvailability';
 import ScheduleDonation from './pages/ScheduleDonation';
+import DonorCalls from './pages/DonorCalls';
 import DonationHistory from './pages/DonationHistory';
 import DonorNotifications from './pages/DonorNotifications';
 
@@ -53,6 +55,9 @@ import HospitalPersonnel from './pages/HospitalPersonnel';
 import HospitalNotifications from './pages/HospitalNotifications';
 import HospitalInventory from './pages/HospitalInventory';
 import HospitalRequests from './pages/HospitalRequests';
+import HospitalCalls, {
+  PersonnelCalls,
+} from './pages/HospitalCalls';
 import SeekerNotifications from './pages/SeekerNotifications';
 import HospitalDetails from './pages/HospitalDetails';
 import HospitalReports from './pages/HospitalReports';
@@ -77,6 +82,7 @@ const publicPages = [
   ['/', Home],
   ['/about', About],
   ['/hospitals', Hospitals],
+  ['/calls', CallsForDonation],
   ['/find-blood', FindBlood],
   ['/become-donor', BecomeDonor],
   ['/feedback', Feedback],
@@ -99,6 +105,7 @@ const dashboardPages = [
   ['/donor-dashboard', DonorDashboard],
   ['/donor-profile', DonorProfile],
   ['/donor-availability', DonorAvailability],
+  ['/donor-calls', DonorCalls],
   ['/schedule-donation', ScheduleDonation],
   ['/donation-history', DonationHistory],
   ['/donor-notifications', DonorNotifications],
@@ -108,6 +115,7 @@ const dashboardPages = [
   ['/personnel-inventory', BloodInventory],
   ['/personnel-requests', ManageBloodRequests],
   ['/personnel-appointments', DonationAppointments],
+  ['/personnel-calls', PersonnelCalls],
   ['/personnel-completed-donations', CompletedDonations],
   ['/personnel-notifications', PersonnelNotifications],
 
@@ -126,6 +134,7 @@ const dashboardPages = [
   ['/hospital-notifications', HospitalNotifications],
   ['/hospital-inventory', HospitalInventory],
   ['/hospital-requests', HospitalRequests],
+  ['/hospital-calls', HospitalCalls],
   ['/hospital-details', HospitalDetails],
   ['/hospital-donors', HospitalDonors],
   ['/hospital-appointments', HospitalAppointments],
@@ -146,6 +155,7 @@ const donorPages = new Set([
   '/donor-dashboard',
   '/donor-profile',
   '/donor-availability',
+  '/donor-calls',
   '/schedule-donation',
   '/donation-history',
   '/donor-notifications',
@@ -167,6 +177,7 @@ const hospitalAdminPages = new Set([
   '/hospital-donations',
   '/hospital-inventory',
   '/hospital-requests',
+  '/hospital-calls',
   '/hospital-notifications',
   '/hospital-reports',
 ]);
@@ -193,6 +204,10 @@ const organisationAdminPages = new Set([
   ],
   [
     '/personnel-appointments',
+    PERSONNEL_PERMISSIONS.APPOINTMENTS,
+  ],
+  [
+    '/personnel-calls',
     PERSONNEL_PERMISSIONS.APPOINTMENTS,
   ],
   [

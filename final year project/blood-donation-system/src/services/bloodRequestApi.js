@@ -55,3 +55,16 @@ export function cancelBloodRequest(
     reason,
   });
 }
+
+export function cancelMyBloodRequest(
+  requestId,
+  reason = ''
+) {
+  return apiPost(
+    '/blood-requests/seeker-cancel.php',
+    {
+      request_id: requestId,
+      reason,
+    }
+  );
+}

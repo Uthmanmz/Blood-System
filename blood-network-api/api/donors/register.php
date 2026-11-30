@@ -26,8 +26,7 @@ $missing = requiredFields($data, [
     'date_of_birth',
     'blood_group',
     'genotype',
-    'address',
-    'hospital_id'
+    'address'
 ]);
 
 if (!empty($missing)) {
@@ -52,7 +51,16 @@ $bloodGroup = trim($data['blood_group']);
 $genotype = trim($data['genotype']);
 $address = trim($data['address']);
 
-$hospitalId = (int) $data['hospital_id'];
+/*
+ * Optional. A donor no longer registers against a hospital: donations are
+ * made in answer to a call, which carries its own hospital. When one is
+ * supplied it stays as a preferred hospital.
+ */
+$hospitalId =
+    isset($data['hospital_id']) &&
+    trim((string) $data['hospital_id']) !== ''
+        ? (int) $data['hospital_id']
+        : null;
 
 $availableForDonation =
     isset($data['available_for_donation'])
@@ -139,33 +147,37 @@ if ($emailCheck->fetch()) {
 }
 
 
-$hospitalCheck = $pdo->prepare("
-    SELECT id, name, status
-    FROM hospitals
-    WHERE id = ?
-    LIMIT 1
-");
+$hospital = null;
 
-$hospitalCheck->execute([$hospitalId]);
+if ($hospitalId !== null) {
+    $hospitalCheck = $pdo->prepare("
+        SELECT id, name, status
+        FROM hospitals
+        WHERE id = ?
+        LIMIT 1
+    ");
 
-$hospital = $hospitalCheck->fetch();
+    $hospitalCheck->execute([$hospitalId]);
 
-if (!$hospital) {
-    jsonResponse(
-        false,
-        'Hospital not found',
-        [],
-        404
-    );
-}
+    $hospital = $hospitalCheck->fetch();
 
-if ($hospital['status'] !== 'Approved') {
-    jsonResponse(
-        false,
-        'Donors can only register with an approved hospital',
-        [],
-        400
-    );
+    if (!$hospital) {
+        jsonResponse(
+            false,
+            'Hospital not found',
+            [],
+            404
+        );
+    }
+
+    if ($hospital['status'] !== 'Approved') {
+        jsonResponse(
+            false,
+            'Donors can only register with an approved hospital',
+            [],
+            400
+        );
+    }
 }
 
 
@@ -257,7 +269,7 @@ try {
         [
             'user_id' => $userId,
             'hospital_id' => $hospitalId,
-            'hospital_name' => $hospital['name']
+            'hospital_name' => $hospital ? $hospital['name'] : null
         ],
         201
     );

@@ -18,6 +18,7 @@ import {
   Droplets,
   HeartHandshake,
   LayoutDashboard,
+  Megaphone,
   Package,
   Users,
 } from 'lucide-react';
@@ -71,6 +72,11 @@ const links = [
     '/hospital-requests',
     'Requests',
     ClipboardList,
+  ],
+  [
+    '/hospital-calls',
+    'Calls for Donation',
+    Megaphone,
   ],
   [
     '/hospital-notifications',

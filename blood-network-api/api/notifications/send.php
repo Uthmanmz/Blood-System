@@ -241,34 +241,21 @@ $insertStmt->execute([
 $notificationId = (int) $pdo->lastInsertId();
 
 /*
- * Attempt actual delivery immediately.
+ * SMTP and SMS take several seconds, so deliver after the response.
  */
-$deliveryResult = deliverNotification(
-    $pdo,
-    $notificationId
-);
+afterResponse(function () use ($pdo, $notificationId) {
+    deliverNotification($pdo, $notificationId);
+});
 
 jsonResponse(
     true,
-    'Notification created and delivery processed',
+    'Notification sent.',
     [
         'notification_id' => $notificationId,
         'recipient_user_id' => $recipientUserId,
         'recipient_name' => $recipient['full_name'],
         'notification_type' => $notificationType,
-        'delivery_channel' => $deliveryChannel,
-
-        'sms_status' =>
-            $deliveryResult['sms_status'],
-
-        'email_status' =>
-            $deliveryResult['email_status'],
-
-        'sms_error' =>
-            $deliveryResult['sms_error'],
-
-        'email_error' =>
-            $deliveryResult['email_error']
+        'delivery_channel' => $deliveryChannel
     ],
     201
 );

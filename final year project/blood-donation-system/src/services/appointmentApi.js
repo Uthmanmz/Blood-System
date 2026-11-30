@@ -4,9 +4,9 @@ import {
 } from './api';
 
 
-/* =========================================
+/* 
    DONOR APPOINTMENTS
-========================================= */
+ */
 
 export function getMyAppointments() {
   return apiGet(
@@ -38,9 +38,9 @@ export function cancelMyAppointment(
 }
 
 
-/* =========================================
+/*
    HOSPITAL / PERSONNEL APPOINTMENTS
-========================================= */
+*/
 
 export function getHospitalAppointments(
   hospitalId

@@ -3,13 +3,21 @@ import {
   useState,
 } from 'react';
 
+import {
+  Link,
+  useLocation,
+} from 'react-router';
+
 import DonorSidebar from '../components/DonorSidebar';
-import DonorHospitalStatus from '../components/DonorHospitalStatus';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 import {
   getDonorProfile,
 } from '../services/donorApi';
+
+import {
+  getDonationCall,
+} from '../services/donationCallsApi';
 
 import {
   getMyAppointments,
@@ -37,6 +45,18 @@ function localToday() {
 
 
 function ScheduleDonation() {
+  const { search } = useLocation();
+
+  const callId =
+    Number(
+      new URLSearchParams(search).get(
+        'call'
+      )
+    ) || 0;
+
+  const [donationCall, setDonationCall] =
+    useState(null);
+
   const [donor, setDonor] =
     useState(null);
 
@@ -72,7 +92,7 @@ function ScheduleDonation() {
 
   useEffect(() => {
     loadPage();
-  }, []);
+  }, [callId]);
 
 
   async function loadPage() {
@@ -83,9 +103,13 @@ function ScheduleDonation() {
       const [
         profileResponse,
         appointmentsResponse,
+        callResponse,
       ] = await Promise.all([
         getDonorProfile(),
         getMyAppointments(),
+        callId > 0
+          ? getDonationCall(callId)
+          : Promise.resolve(null),
       ]);
 
       setDonor(
@@ -95,6 +119,10 @@ function ScheduleDonation() {
       setAppointments(
         appointmentsResponse.data
           .appointments || []
+      );
+
+      setDonationCall(
+        callResponse?.data?.call || null
       );
     } catch (error) {
       setMessage(error.message);
@@ -117,6 +145,7 @@ function ScheduleDonation() {
       note,
       delivery_channel:
         deliveryChannel,
+      donation_call_id: callId,
     });
   }
 
@@ -186,8 +215,10 @@ function ScheduleDonation() {
 
 
   const canBook =
-    donor?.hospital_status ===
-    'Approved';
+    Boolean(donor) &&
+    Boolean(donationCall) &&
+    donationCall.accepting_bookings ===
+      true;
 
 
   return (
@@ -221,12 +252,6 @@ function ScheduleDonation() {
           </p>
         ) : (
           <>
-            <DonorHospitalStatus
-              status={
-                donor.hospital_status
-              }
-            />
-
             <section className="workspace-panel">
               <p>
                 Donor:{' '}
@@ -236,18 +261,44 @@ function ScheduleDonation() {
               </p>
 
               <p>
-                Registered Hospital:{' '}
-                <strong>
-                  {donor.hospital_name}
-                </strong>
-              </p>
-
-              <p>
                 Blood Group:{' '}
                 <strong>
                   {donor.blood_group}
                 </strong>
               </p>
+
+              {donationCall && (
+                <div className="workspace-panel">
+                  <h2>
+                    Responding to a call
+                  </h2>
+
+                  <p>
+                    <strong>
+                      {donationCall.blood_group}
+                    </strong>
+                    {' blood needed at '}
+                    <strong>
+                      {donationCall.hospital_name}
+                    </strong>
+                  </p>
+
+                  <p>
+                    {donationCall.city}
+                    {' · '}
+                    {donationCall.units_needed}
+                    {' unit'}
+                    {donationCall.units_needed ===
+                    1
+                      ? ''
+                      : 's'}
+                    {' needed · closes '}
+                    {String(
+                      donationCall.closes_at
+                    ).slice(0, 10)}
+                  </p>
+                </div>
+              )}
 
               <form onSubmit={handleSubmit}>
                 <fieldset
@@ -353,10 +404,19 @@ function ScheduleDonation() {
                   className="application-message"
                   role="alert"
                 >
-                  New appointments are
-                  unavailable while your
-                  registered hospital is
-                  not approved.
+                  {donationCall
+                    ? 'This call is no longer open, so it cannot be booked.'
+                    : 'Appointments must be made from an open call for donation.'}
+
+                  {!donationCall && (
+                    <>
+                      {' '}
+                      <Link to="/donor-calls">
+                        Find a call to respond to
+                      </Link>
+                      .
+                    </>
+                  )}
                 </p>
               )}
             </section>
@@ -490,7 +550,14 @@ function ScheduleDonation() {
 
                 [
                   'Hospital',
-                  donor?.hospital_name || '—',
+                  donationCall
+                    ?.hospital_name || '—',
+                ],
+
+                [
+                  'Blood group',
+                  donationCall
+                    ?.blood_group || '—',
                 ],
 
                 [

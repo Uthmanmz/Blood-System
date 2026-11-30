@@ -72,11 +72,6 @@ function HospitalNotifications() {
   const [sending, setSending] =
     useState(false);
 
-  const [
-    deliveryResult,
-    setDeliveryResult,
-  ] = useState(null);
-
 
   useEffect(() => {
     loadPage();
@@ -191,7 +186,6 @@ function HospitalNotifications() {
     try {
       setSending(true);
       setMessage('');
-      setDeliveryResult(null);
 
       const response =
         await sendNotification({
@@ -210,10 +204,6 @@ function HospitalNotifications() {
           delivery_channel:
             deliveryChannel,
         });
-
-      setDeliveryResult(
-        response.data
-      );
 
       setMessage(
         response.message
@@ -554,65 +544,6 @@ function HospitalNotifications() {
             </button>
 
           </form>
-
-
-          {deliveryResult && (
-            <div className="management-section">
-
-              <h3>
-                Delivery Result
-              </h3>
-
-              <p>
-                Recipient:{' '}
-                <strong>
-                  {
-                    deliveryResult
-                      .recipient_name
-                  }
-                </strong>
-              </p>
-
-              <p>
-                Email:{' '}
-                <strong>
-                  {
-                    deliveryResult
-                      .email_status
-                  }
-                </strong>
-              </p>
-
-              <p>
-                SMS:{' '}
-                <strong>
-                  {
-                    deliveryResult
-                      .sms_status
-                  }
-                </strong>
-              </p>
-
-              {deliveryResult.email_error && (
-                <p>
-                  {
-                    deliveryResult
-                      .email_error
-                  }
-                </p>
-              )}
-
-              {deliveryResult.sms_error && (
-                <p>
-                  {
-                    deliveryResult
-                      .sms_error
-                  }
-                </p>
-              )}
-
-            </div>
-          )}
 
         </section>
 

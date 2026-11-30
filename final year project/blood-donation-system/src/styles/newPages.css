@@ -522,6 +522,27 @@
   background: #f1f5f9;
 }
 
+.secondary-button--danger {
+  border-color: #fecaca;
+  background: #fff5f5;
+  color: #b91c1c;
+}
+
+.secondary-button--danger:hover {
+  background: #fee2e2;
+}
+
+.secondary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .application-button:focus-visible,
 .secondary-button:focus-visible,
 .message-type-button:focus-visible {
@@ -997,6 +1018,7 @@ details.workspace-panel > summary {
 .status-badge--approved { color: #1d4ed8; background: #dbeafe; }
 .status-badge--completed { color: #166534; background: #dcfce7; }
 .status-badge--incomplete { color: #991b1b; background: #fee2e2; }
+
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .tracking-success {

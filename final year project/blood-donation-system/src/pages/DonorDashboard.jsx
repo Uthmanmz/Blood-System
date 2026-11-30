@@ -6,7 +6,6 @@ import {
 import { Link } from 'react-router';
 
 import DonorSidebar from '../components/DonorSidebar';
-import DonorHospitalStatus from '../components/DonorHospitalStatus';
 
 import {
   getDonorProfile,
@@ -135,16 +134,6 @@ function DonorDashboard() {
               Welcome, {donor.full_name}
             </h1>
 
-            <p>
-              {donor.hospital_name}
-            </p>
-
-            <DonorHospitalStatus
-              status={
-                donor.hospital_status
-              }
-            />
-
             <div className="workspace-grid">
               <article className="workspace-card">
                 <p>Blood Group</p>
@@ -197,9 +186,9 @@ function DonorDashboard() {
               <div className="management-actions">
                 <Link
                   className="application-button"
-                  to="/schedule-donation"
+                  to="/donor-calls"
                 >
-                  Book an Appointment
+                  Find a Call to Respond To
                 </Link>
 
                 <Link

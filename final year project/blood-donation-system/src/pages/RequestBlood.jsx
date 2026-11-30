@@ -217,10 +217,20 @@ function RequestBlood() {
 
       setSavedRequest(requestData);
 
-      setMessage(
-        response.message ||
-          'Blood request submitted successfully.'
-      );
+      if (requestData?.call_created) {
+        setMessage(
+          `${response.message} We posted a call for donation. Compatible donors have been notified.`
+        );
+      } else if (requestData?.call_id) {
+        setMessage(
+          `${response.message} An open call for this blood group already existed, so the extra units were added to it.`
+        );
+      } else {
+        setMessage(
+          response.message ||
+            'Blood request submitted successfully.'
+        );
+      }
 
       form.reset();
 

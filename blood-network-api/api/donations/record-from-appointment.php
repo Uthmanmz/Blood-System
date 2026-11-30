@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../config/database.php';
 
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/validation.php';
+require_once __DIR__ . '/../../helpers/donationCalls.php';
 
 require_once __DIR__ . '/../../middleware/auth.php';
 require_once __DIR__ . '/../../middleware/role.php';
@@ -60,6 +61,7 @@ $appointmentStmt = $pdo->prepare("
         a.id,
         a.hospital_id,
         a.donor_id,
+        a.donation_call_id,
         a.appointment_date,
         a.status,
 
@@ -275,6 +277,19 @@ try {
         $_SESSION['user_id'],
         'Blood unit created from completed donation'
     ]);
+
+
+    /*
+     * The call counts units actually collected, never appointments booked.
+     * Done inside the same transaction as the donation, so a failure here
+     * cannot leave a call under-counted with no way to notice.
+     */
+    if (!empty($appointment['donation_call_id'])) {
+        refreshCallFulfilment(
+            $pdo,
+            (int) $appointment['donation_call_id']
+        );
+    }
 
 
     $pdo->commit();
